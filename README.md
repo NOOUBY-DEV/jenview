@@ -1,31 +1,37 @@
-# jenview
+# **jenview**
 
-![C](https://img.shields.io/badge/C-11-00599C?style=flat&logo=c&logoColor=white)
+![C](https://img.shields.io/badge/C-11-blue.svg)
 
 A minimal webview library for pure-C developers.
 
 jenview lets you build desktop apps using C for the backend and standard HTML, CSS, and JavaScript for the UI. It is designed to be cloned and built directly inside your project with a minimalist C API and no extra framework overhead.
 
+<br>
 
-## AI Disclaimer
+## **AI Disclaimer**
 
 > This project is fully written in AI, if you don't like it, then don't use it and do not complain. But to those who are skeptical, AI is not a slop faucet, it is a tool to build useful things (eg. boilerplate code), and it can be done well with the right engineering mindset and awareness.
 
+<br>
 
-## Table of Contents
+## **Table of Contents**
 
 * [Platform Support](#platform-support)
 * [Installation and Setup](#installation-and-setup)
 * [API Documentation](#api-documentation)
 * [Minimal Example](#minimal-example)
 
+<br>
+<br>
 
-## Platform Support
+## **Platform Support**
 
 Linux is supported only for now (GTK3 + WebKitGTK 4.1). macOS and Windows backends are planned next.
 
+<br>
+<br>
 
-## Installation and Setup
+## **Installation and Setup**
 
 jenview uses a direct clone-and-build-within workflow.
 
@@ -67,8 +73,10 @@ You can override the output binary name or compiler if needed:
 make build-run APP_NAME=my-app CC=clang
 ```
 
+<br>
+<br>
 
-## API Documentation
+## **API Documentation**
 
 Include the public header using a relative path from `source/`:
 
@@ -174,8 +182,10 @@ void jenview_destroy(void);
 
 Closes the window if still open and frees all internal resources, bound assets, and callbacks. Always call this after `jenview_run` returns.
 
+<br>
+<br>
 
-## Minimal Example
+## **Minimal Example**
 
 ```c
 #include "../jenview/include/jenview.h"
