@@ -1,0 +1,54 @@
+#ifndef JENVIEW_OS_BINDINGS_H
+#define JENVIEW_OS_BINDINGS_H
+
+#include <stddef.h>
+#include <stdbool.h>
+
+
+
+
+typedef struct jenview_os_state jenview_os_state;
+
+
+typedef struct jenview_os_asset
+{
+        const void *data;
+        size_t size;
+        const char *mime_type;
+} jenview_os_asset;
+
+
+typedef bool (*jenview_os_asset_fn)(const char *uri, jenview_os_asset *out_asset, void *user_data);
+typedef void (*jenview_os_message_fn)(const char *message, void *user_data);
+
+
+typedef struct jenview_os_config
+{
+        const char *title;
+        int width;
+        int height;
+        const char *uri_scheme;
+        jenview_os_asset_fn asset_cb;
+        jenview_os_message_fn message_cb;
+        void *user_data;
+} jenview_os_config;
+
+
+
+
+jenview_os_state *jenview_os_create(const jenview_os_config *config);
+void jenview_os_destroy(jenview_os_state *os);
+
+void jenview_os_run(jenview_os_state *os);
+void jenview_os_stop(jenview_os_state *os);
+
+void jenview_os_navigate(jenview_os_state *os, const char *url);
+void jenview_os_eval_js(jenview_os_state *os, const char *script);
+
+void jenview_os_set_title(jenview_os_state *os, const char *title);
+void jenview_os_set_size(jenview_os_state *os, int width, int height);
+
+
+
+
+#endif

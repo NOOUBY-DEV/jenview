@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+        <meta charset="utf-8">
+        <title>jenview assets test</title>
+        <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+        <div class="card">
+                <div class="header">
+                        <img src="/badge.svg" alt="badge" width="44" height="44">
+                        <h1>jenview assets test</h1>
+                </div>
+
+                <ul id="checks">
+                        <li id="check-css">CSS stylesheet</li>
+                        <li id="check-module">ES module import (js/main.js -> js/helper.js)</li>
+                        <li id="check-fetch">fetch("/data.json?v=1")</li>
+                        <li id="check-404">Missing route returns 404</li>
+                </ul>
+
+                <p id="payload"></p>
+        </div>
+
+        <script type="module" src="/js/main.js"></script>
+</body>
+</html>

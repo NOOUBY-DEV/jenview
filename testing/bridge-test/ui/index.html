@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+        <meta charset="utf-8">
+        <title>jenview bridge test</title>
+        <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+        <div class="card">
+                <h1>jenview bridge test</h1>
+
+                <label for="echo-input">Echo payload (tests quotes, backslashes, and newlines):</label>
+                <textarea id="echo-input" rows="3"></textarea>
+
+                <div class="row">
+                        <button id="echo-btn">Echo JS -> C -> JS</button>
+                        <button id="count-btn">+1 Counter (user_data)</button>
+                        <button id="eval-btn">Test jenview_eval</button>
+                        <button id="unknown-btn">Call Unbound</button>
+                        <button id="quit-btn" class="danger">Quit via C</button>
+                </div>
+
+                <div class="status">
+                        <div><strong>Count:</strong> <span id="count-out">0</span></div>
+                        <div><strong>Eval:</strong> <span id="eval-out">waiting</span></div>
+                        <div><strong>Echo reply:</strong></div>
+                        <pre id="echo-out">(none yet)</pre>
+                </div>
+        </div>
+
+        <script src="/script.js"></script>
+</body>
+</html>

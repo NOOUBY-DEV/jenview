@@ -1,0 +1,81 @@
+#ifndef JENVIEW_INTERNAL_H
+#define JENVIEW_INTERNAL_H
+
+#include "../include/jenview.h"
+#include "syswrap.h"
+#include "os-bindings/os-bindings.h"
+
+
+
+
+typedef struct jenview_asset
+{
+        char *route;
+        char *mime_type;
+        unsigned char *data;
+        size_t size;
+} jenview_asset;
+
+
+typedef struct jenview_callback
+{
+        char *name;
+        jenview_callback_fn fn;
+        void *user_data;
+} jenview_callback;
+
+
+typedef struct jenview_app
+{
+        jenview_os_state *os;
+        jenview_asset *assets;
+        size_t asset_count;
+        size_t asset_capacity;
+        jenview_callback *callbacks;
+        size_t callback_count;
+        size_t callback_capacity;
+        bool is_initialized;
+        bool is_running;
+        bool has_navigated;
+} jenview_app;
+
+
+
+
+bool jenview_lifecycle_init(jenview_app *app, const char *title, int width, int height);
+void jenview_lifecycle_destroy(jenview_app *app);
+
+void jenview_lifecycle_run(jenview_app *app);
+void jenview_lifecycle_stop(jenview_app *app);
+
+void jenview_lifecycle_navigate(jenview_app *app, const char *url);
+void jenview_lifecycle_set_title(jenview_app *app, const char *title);
+void jenview_lifecycle_set_size(jenview_app *app, int width, int height);
+
+
+bool jenview_assets_bind_file(
+        jenview_app *app,
+        const char *file_path,
+        const char *route,
+        const char *mime_type
+);
+bool jenview_assets_resolve(const char *uri, jenview_os_asset *out_asset, void *user_data);
+const char *jenview_assets_get_entry_route(const jenview_app *app);
+void jenview_assets_destroy(jenview_app *app);
+
+
+bool jenview_bridge_bind_callback(
+        jenview_app *app,
+        const char *name,
+        jenview_callback_fn fn,
+        void *user_data
+);
+void jenview_bridge_dispatch(const char *message, void *user_data);
+void jenview_bridge_eval(jenview_app *app, const char *script);
+void jenview_bridge_call(jenview_app *app, const char *fn_name, const char *arg);
+void jenview_bridge_destroy(jenview_app *app);
+
+
+
+
+#endif

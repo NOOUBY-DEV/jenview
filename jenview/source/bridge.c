@@ -1,0 +1,268 @@
+#include "internal.h"
+
+
+
+
+static bool ensure_capacity(jenview_app *app)
+{
+        static const size_t INITIAL_CAPACITY = 8;
+
+        if (app->callback_count < app->callback_capacity)
+        {
+                return true;
+        }
+
+        size_t new_capacity = app->callback_capacity == 0
+                ? INITIAL_CAPACITY
+                : app->callback_capacity * 2;
+
+        if (new_capacity <= app->callback_capacity)
+        {
+                return false;
+        }
+
+        jenview_callback *new_items = jenview_sys_realloc(
+                app->callbacks,
+                new_capacity * sizeof(jenview_callback)
+        );
+        if (!new_items)
+        {
+                return false;
+        }
+
+        app->callbacks = new_items;
+        app->callback_capacity = new_capacity;
+
+        return true;
+}
+
+
+static size_t escaped_js_length(const char *str)
+{
+        size_t len = 0;
+
+        for (size_t i = 0; str[i] != '\0'; i++)
+        {
+                unsigned char ch = (unsigned char)str[i];
+
+                if (ch == '\\' || ch == '"' || ch == '\n' || ch == '\r' || ch == '\t')
+                {
+                        len += 2;
+                }
+                else if (ch < 0x20)
+                {
+                        len += 4;
+                }
+                else
+                {
+                        len += 1;
+                }
+        }
+
+        return len;
+}
+
+
+static char *write_escaped_js(char *dst, const char *str)
+{
+        static const char HEX_DIGITS[] = "0123456789abcdef";
+
+        for (size_t i = 0; str[i] != '\0'; i++)
+        {
+                unsigned char ch = (unsigned char)str[i];
+
+                if (ch == '\\')
+                {
+                        *dst++ = '\\';
+                        *dst++ = '\\';
+                }
+                else if (ch == '"')
+                {
+                        *dst++ = '\\';
+                        *dst++ = '"';
+                }
+                else if (ch == '\n')
+                {
+                        *dst++ = '\\';
+                        *dst++ = 'n';
+                }
+                else if (ch == '\r')
+                {
+                        *dst++ = '\\';
+                        *dst++ = 'r';
+                }
+                else if (ch == '\t')
+                {
+                        *dst++ = '\\';
+                        *dst++ = 't';
+                }
+                else if (ch < 0x20)
+                {
+                        *dst++ = '\\';
+                        *dst++ = 'x';
+                        *dst++ = HEX_DIGITS[(ch >> 4) & 0x0f];
+                        *dst++ = HEX_DIGITS[ch & 0x0f];
+                }
+                else
+                {
+                        *dst++ = (char)ch;
+                }
+        }
+
+        return dst;
+}
+
+
+
+
+bool jenview_bridge_bind_callback(
+        jenview_app *app,
+        const char *name,
+        jenview_callback_fn fn,
+        void *user_data
+)
+{
+        if (!app || !app->is_initialized || !name || name[0] == '\0' || !fn)
+        {
+                return false;
+        }
+
+        if (jenview_sys_strchr(name, '\n') != NULL || jenview_sys_strchr(name, '\r') != NULL)
+        {
+                return false;
+        }
+
+        for (size_t i = 0; i < app->callback_count; i++)
+        {
+                if (jenview_sys_strcmp(app->callbacks[i].name, name) == 0)
+                {
+                        app->callbacks[i].fn = fn;
+                        app->callbacks[i].user_data = user_data;
+                        return true;
+                }
+        }
+
+        if (!ensure_capacity(app))
+        {
+                return false;
+        }
+
+        char *name_copy = jenview_sys_strdup(name);
+        if (!name_copy)
+        {
+                return false;
+        }
+
+        jenview_callback *slot = &app->callbacks[app->callback_count++];
+        slot->name = name_copy;
+        slot->fn = fn;
+        slot->user_data = user_data;
+
+        return true;
+}
+
+
+void jenview_bridge_dispatch(const char *message, void *user_data)
+{
+        if (!message || !user_data)
+        {
+                return;
+        }
+
+        jenview_app *app = (jenview_app *)user_data;
+        const char *sep = jenview_sys_strchr(message, '\n');
+        size_t name_len = sep ? (size_t)(sep - message) : jenview_sys_strlen(message);
+        const char *arg = sep ? (sep + 1) : "";
+
+        for (size_t i = 0; i < app->callback_count; i++)
+        {
+                const jenview_callback *cb = &app->callbacks[i];
+
+                if (jenview_sys_strlen(cb->name) == name_len &&
+                        jenview_sys_strncmp(cb->name, message, name_len) == 0)
+                {
+                        jenview_callback_fn fn = cb->fn;
+                        void *cb_user_data = cb->user_data;
+                        fn(arg, cb_user_data);
+                        return;
+                }
+        }
+}
+
+
+void jenview_bridge_eval(jenview_app *app, const char *script)
+{
+        if (!app || !app->is_initialized || !script)
+        {
+                return;
+        }
+
+        jenview_os_eval_js(app->os, script);
+}
+
+
+void jenview_bridge_call(jenview_app *app, const char *fn_name, const char *arg)
+{
+        static const char *PREFIX = "(function(){var f=window[\"";
+        static const char *MIDDLE = "\"];if(typeof f===\"function\"){f(\"";
+        static const char *SUFFIX = "\");}})();";
+
+        if (!app || !app->is_initialized || !fn_name || fn_name[0] == '\0')
+        {
+                return;
+        }
+
+        const char *safe_arg = arg ? arg : "";
+
+        size_t prefix_len = jenview_sys_strlen(PREFIX);
+        size_t middle_len = jenview_sys_strlen(MIDDLE);
+        size_t suffix_len = jenview_sys_strlen(SUFFIX);
+        size_t name_esc_len = escaped_js_length(fn_name);
+        size_t arg_esc_len = escaped_js_length(safe_arg);
+
+        size_t total_len = prefix_len + name_esc_len + middle_len + arg_esc_len + suffix_len;
+        char *script = jenview_sys_malloc(total_len + 1);
+        if (!script)
+        {
+                return;
+        }
+
+        char *cursor = script;
+
+        jenview_sys_memcpy(cursor, PREFIX, prefix_len);
+        cursor += prefix_len;
+
+        cursor = write_escaped_js(cursor, fn_name);
+
+        jenview_sys_memcpy(cursor, MIDDLE, middle_len);
+        cursor += middle_len;
+
+        cursor = write_escaped_js(cursor, safe_arg);
+
+        jenview_sys_memcpy(cursor, SUFFIX, suffix_len);
+        cursor += suffix_len;
+
+        *cursor = '\0';
+
+        jenview_os_eval_js(app->os, script);
+        jenview_sys_free(script);
+}
+
+
+void jenview_bridge_destroy(jenview_app *app)
+{
+        if (!app)
+        {
+                return;
+        }
+
+        for (size_t i = 0; i < app->callback_count; i++)
+        {
+                jenview_sys_free(app->callbacks[i].name);
+        }
+
+        jenview_sys_free(app->callbacks);
+        app->callbacks = NULL;
+        app->callback_count = 0;
+        app->callback_capacity = 0;
+}

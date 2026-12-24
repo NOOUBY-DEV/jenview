@@ -1,0 +1,115 @@
+#include "../include/jenview.h"
+#include "internal.h"
+
+
+
+
+static jenview_app g_app = { 0 };
+
+
+
+
+bool jenview_init(const char *title, int width, int height)
+{
+        if (width <= 0 || height <= 0)
+        {
+                return false;
+        }
+
+        return jenview_lifecycle_init(&g_app, title, width, height);
+}
+
+
+void jenview_destroy(void)
+{
+        jenview_lifecycle_destroy(&g_app);
+}
+
+
+bool jenview_bindfile(const char *file_path, const char *route, const char *mime_type)
+{
+        if (!file_path || file_path[0] == '\0' || !route || route[0] == '\0')
+        {
+                return false;
+        }
+
+        return jenview_assets_bind_file(&g_app, file_path, route, mime_type);
+}
+
+
+bool jenview_bindcallback(const char *name, jenview_callback_fn fn, void *user_data)
+{
+        if (!name || name[0] == '\0' || !fn)
+        {
+                return false;
+        }
+
+        return jenview_bridge_bind_callback(&g_app, name, fn, user_data);
+}
+
+
+void jenview_eval(const char *script)
+{
+        if (!script || script[0] == '\0')
+        {
+                return;
+        }
+
+        jenview_bridge_eval(&g_app, script);
+}
+
+
+void jenview_call(const char *fn_name, const char *arg)
+{
+        if (!fn_name || fn_name[0] == '\0')
+        {
+                return;
+        }
+
+        jenview_bridge_call(&g_app, fn_name, arg);
+}
+
+
+void jenview_run(void)
+{
+        jenview_lifecycle_run(&g_app);
+}
+
+
+void jenview_stop(void)
+{
+        jenview_lifecycle_stop(&g_app);
+}
+
+
+void jenview_navigate(const char *url)
+{
+        if (!url || url[0] == '\0')
+        {
+                return;
+        }
+
+        jenview_lifecycle_navigate(&g_app, url);
+}
+
+
+void jenview_set_title(const char *title)
+{
+        if (!title || title[0] == '\0')
+        {
+                return;
+        }
+
+        jenview_lifecycle_set_title(&g_app, title);
+}
+
+
+void jenview_set_size(int width, int height)
+{
+        if (width <= 0 || height <= 0)
+        {
+                return;
+        }
+
+        jenview_lifecycle_set_size(&g_app, width, height);
+}

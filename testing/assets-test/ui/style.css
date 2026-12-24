@@ -1,0 +1,68 @@
+body
+{
+        font-family: sans-serif;
+        background: #181a1f;
+        color: #e6e8ec;
+        margin: 0;
+        padding: 32px;
+}
+
+.card
+{
+        max-width: 560px;
+        background: #22262e;
+        border: 1px solid #323845;
+        border-radius: 10px;
+        padding: 24px;
+}
+
+.header
+{
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 16px;
+}
+
+h1
+{
+        font-size: 22px;
+        margin: 0;
+}
+
+ul
+{
+        list-style: none;
+        padding: 0;
+        margin: 0 0 16px 0;
+}
+
+li
+{
+        padding: 8px 12px;
+        margin-bottom: 8px;
+        border-radius: 6px;
+        background: #2c313c;
+}
+
+li.pass
+{
+        border-left: 4px solid #3fb950;
+}
+
+li.fail
+{
+        border-left: 4px solid #f85149;
+}
+
+#check-css
+{
+        border-left: 4px solid #3fb950;
+}
+
+#payload
+{
+        font-family: monospace;
+        color: #9da7b3;
+        margin: 0;
+}
