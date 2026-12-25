@@ -149,6 +149,64 @@ void jenview_set_size(int width, int height)
 }
 
 
+void jenview_set_min_size(int width, int height)
+{
+        jenview_lifecycle_set_min_size(&g_app, width, height);
+}
+
+
+void jenview_set_max_size(int width, int height)
+{
+        jenview_lifecycle_set_max_size(&g_app, width, height);
+}
+
+
+void jenview_set_resizable(bool resizable)
+{
+        jenview_lifecycle_set_resizable(&g_app, resizable);
+}
+
+
+void jenview_set_fullscreen(bool fullscreen)
+{
+        jenview_lifecycle_set_fullscreen(&g_app, fullscreen);
+}
+
+
+void jenview_set_maximized(bool maximized)
+{
+        jenview_lifecycle_set_maximized(&g_app, maximized);
+}
+
+
+void jenview_minimize(void)
+{
+        jenview_lifecycle_minimize(&g_app);
+}
+
+
+bool jenview_set_icon_file(const char *file_path)
+{
+        if (!file_path || file_path[0] == '\0')
+        {
+                return false;
+        }
+
+        return jenview_lifecycle_set_icon_file(&g_app, file_path);
+}
+
+
+bool jenview_set_icon_mem(const void *data, size_t size)
+{
+        if (!data || size == 0)
+        {
+                return false;
+        }
+
+        return jenview_lifecycle_set_icon_mem(&g_app, data, size);
+}
+
+
 void jenview_set_devtools(bool enabled)
 {
         jenview_lifecycle_set_devtools(&g_app, enabled);

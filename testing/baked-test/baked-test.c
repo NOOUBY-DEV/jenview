@@ -129,6 +129,7 @@ int main(int argc, char **argv)
         }
 
         bool ok = true;
+        ok = ok && JENVIEW_SET_ICON_ASSET(logo_svg);
         ok = ok && JENVIEW_BIND_ASSET(index_html, "/", "text/html");
         ok = ok && JENVIEW_BIND_ASSET(about_html, "/about.html", "text/html");
         ok = ok && JENVIEW_BIND_ASSET(css_base_css, "/css/base.css", NULL);

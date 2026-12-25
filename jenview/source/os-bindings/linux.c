@@ -49,8 +49,49 @@ struct jenview_os_state
         jenview_os_ready_fn ready_cb;
         jenview_os_close_fn close_cb;
         void *user_data;
+        int min_width;
+        int min_height;
+        int max_width;
+        int max_height;
         bool is_running;
 };
+
+
+
+
+static void apply_size_hints(jenview_os_state *os)
+{
+        if (!os || !os->window)
+        {
+                return;
+        }
+
+        GdkGeometry hints = { 0 };
+        GdkWindowHints mask = 0;
+
+        bool has_min = (os->min_width > 0 && os->min_height > 0);
+        bool has_max = (os->max_width > 0 && os->max_height > 0);
+
+        if (has_min)
+        {
+                hints.min_width = os->min_width;
+                hints.min_height = os->min_height;
+                mask |= GDK_HINT_MIN_SIZE;
+        }
+
+        if (has_max)
+        {
+                hints.max_width = (has_min && os->max_width < os->min_width)
+                        ? os->min_width
+                        : os->max_width;
+                hints.max_height = (has_min && os->max_height < os->min_height)
+                        ? os->min_height
+                        : os->max_height;
+                mask |= GDK_HINT_MAX_SIZE;
+        }
+
+        gtk_window_set_geometry_hints(GTK_WINDOW(os->window), NULL, &hints, mask);
+}
 
 
 
@@ -550,6 +591,140 @@ void jenview_os_set_size(jenview_os_state *os, int width, int height)
 
         gtk_window_set_default_size(GTK_WINDOW(os->window), width, height);
         gtk_window_resize(GTK_WINDOW(os->window), width, height);
+}
+
+
+void jenview_os_set_min_size(jenview_os_state *os, int width, int height)
+{
+        if (!os || !os->window)
+        {
+                return;
+        }
+
+        if (width > 0 && height > 0)
+        {
+                os->min_width = width;
+                os->min_height = height;
+        }
+        else
+        {
+                os->min_width = 0;
+                os->min_height = 0;
+        }
+
+        apply_size_hints(os);
+}
+
+
+void jenview_os_set_max_size(jenview_os_state *os, int width, int height)
+{
+        if (!os || !os->window)
+        {
+                return;
+        }
+
+        if (width > 0 && height > 0)
+        {
+                os->max_width = width;
+                os->max_height = height;
+        }
+        else
+        {
+                os->max_width = 0;
+                os->max_height = 0;
+        }
+
+        apply_size_hints(os);
+}
+
+
+void jenview_os_set_resizable(jenview_os_state *os, bool resizable)
+{
+        if (!os || !os->window)
+        {
+                return;
+        }
+
+        gtk_window_set_resizable(GTK_WINDOW(os->window), resizable ? TRUE : FALSE);
+}
+
+
+void jenview_os_set_fullscreen(jenview_os_state *os, bool fullscreen)
+{
+        if (!os || !os->window)
+        {
+                return;
+        }
+
+        if (fullscreen)
+        {
+                gtk_window_fullscreen(GTK_WINDOW(os->window));
+        }
+        else
+        {
+                gtk_window_unfullscreen(GTK_WINDOW(os->window));
+        }
+}
+
+
+void jenview_os_set_maximized(jenview_os_state *os, bool maximized)
+{
+        if (!os || !os->window)
+        {
+                return;
+        }
+
+        if (maximized)
+        {
+                gtk_window_maximize(GTK_WINDOW(os->window));
+        }
+        else
+        {
+                gtk_window_unmaximize(GTK_WINDOW(os->window));
+        }
+}
+
+
+void jenview_os_minimize(jenview_os_state *os)
+{
+        if (!os || !os->window)
+        {
+                return;
+        }
+
+        gtk_window_iconify(GTK_WINDOW(os->window));
+}
+
+
+bool jenview_os_set_icon_mem(jenview_os_state *os, const void *data, size_t size)
+{
+        if (!os || !os->window || !data || size == 0)
+        {
+                return false;
+        }
+
+        GInputStream *stream = g_memory_input_stream_new_from_data(data, (gssize)size, NULL);
+        if (!stream)
+        {
+                return false;
+        }
+
+        GError *error = NULL;
+        GdkPixbuf *pixbuf = gdk_pixbuf_new_from_stream(stream, NULL, &error);
+        g_object_unref(stream);
+
+        if (!pixbuf)
+        {
+                if (error)
+                {
+                        g_error_free(error);
+                }
+                return false;
+        }
+
+        gtk_window_set_icon(GTK_WINDOW(os->window), pixbuf);
+        g_object_unref(pixbuf);
+        return true;
 }
 
 

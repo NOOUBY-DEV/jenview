@@ -221,6 +221,109 @@ void jenview_lifecycle_set_size(jenview_app *app, int width, int height)
 }
 
 
+void jenview_lifecycle_set_min_size(jenview_app *app, int width, int height)
+{
+        if (!app || !app->is_initialized)
+        {
+                return;
+        }
+
+        jenview_os_set_min_size(app->os, width, height);
+}
+
+
+void jenview_lifecycle_set_max_size(jenview_app *app, int width, int height)
+{
+        if (!app || !app->is_initialized)
+        {
+                return;
+        }
+
+        jenview_os_set_max_size(app->os, width, height);
+}
+
+
+void jenview_lifecycle_set_resizable(jenview_app *app, bool resizable)
+{
+        if (!app || !app->is_initialized)
+        {
+                return;
+        }
+
+        jenview_os_set_resizable(app->os, resizable);
+}
+
+
+void jenview_lifecycle_set_fullscreen(jenview_app *app, bool fullscreen)
+{
+        if (!app || !app->is_initialized)
+        {
+                return;
+        }
+
+        jenview_os_set_fullscreen(app->os, fullscreen);
+}
+
+
+void jenview_lifecycle_set_maximized(jenview_app *app, bool maximized)
+{
+        if (!app || !app->is_initialized)
+        {
+                return;
+        }
+
+        jenview_os_set_maximized(app->os, maximized);
+}
+
+
+void jenview_lifecycle_minimize(jenview_app *app)
+{
+        if (!app || !app->is_initialized)
+        {
+                return;
+        }
+
+        jenview_os_minimize(app->os);
+}
+
+
+bool jenview_lifecycle_set_icon_file(jenview_app *app, const char *file_path)
+{
+        static const size_t MAX_ICON_SIZE = 16 * 1024 * 1024;
+
+        if (!app || !app->is_initialized || !file_path || file_path[0] == '\0')
+        {
+                return false;
+        }
+
+        unsigned char *data = NULL;
+        size_t size = 0;
+
+        if (!jenview_sys_read_file(file_path, MAX_ICON_SIZE, &data, &size))
+        {
+                return false;
+        }
+
+        bool ok = jenview_os_set_icon_mem(app->os, data, size);
+        jenview_sys_free(data);
+
+        return ok;
+}
+
+
+bool jenview_lifecycle_set_icon_mem(jenview_app *app, const void *data, size_t size)
+{
+        static const size_t MAX_ICON_SIZE = 16 * 1024 * 1024;
+
+        if (!app || !app->is_initialized || !data || size == 0 || size > MAX_ICON_SIZE)
+        {
+                return false;
+        }
+
+        return jenview_os_set_icon_mem(app->os, data, size);
+}
+
+
 void jenview_lifecycle_set_devtools(jenview_app *app, bool enabled)
 {
         if (!app || !app->is_initialized)

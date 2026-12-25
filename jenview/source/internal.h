@@ -59,6 +59,14 @@ void jenview_lifecycle_on_close(jenview_app *app, jenview_close_fn fn, void *use
 void jenview_lifecycle_navigate(jenview_app *app, const char *url);
 void jenview_lifecycle_set_title(jenview_app *app, const char *title);
 void jenview_lifecycle_set_size(jenview_app *app, int width, int height);
+void jenview_lifecycle_set_min_size(jenview_app *app, int width, int height);
+void jenview_lifecycle_set_max_size(jenview_app *app, int width, int height);
+void jenview_lifecycle_set_resizable(jenview_app *app, bool resizable);
+void jenview_lifecycle_set_fullscreen(jenview_app *app, bool fullscreen);
+void jenview_lifecycle_set_maximized(jenview_app *app, bool maximized);
+void jenview_lifecycle_minimize(jenview_app *app);
+bool jenview_lifecycle_set_icon_file(jenview_app *app, const char *file_path);
+bool jenview_lifecycle_set_icon_mem(jenview_app *app, const void *data, size_t size);
 void jenview_lifecycle_set_devtools(jenview_app *app, bool enabled);
 
 

@@ -35,6 +35,14 @@ void jenview_on_close(jenview_close_fn fn, void *user_data);
 void jenview_navigate(const char *url);
 void jenview_set_title(const char *title);
 void jenview_set_size(int width, int height);
+void jenview_set_min_size(int width, int height);
+void jenview_set_max_size(int width, int height);
+void jenview_set_resizable(bool resizable);
+void jenview_set_fullscreen(bool fullscreen);
+void jenview_set_maximized(bool maximized);
+void jenview_minimize(void);
+bool jenview_set_icon_file(const char *file_path);
+bool jenview_set_icon_mem(const void *data, size_t size);
 void jenview_set_devtools(bool enabled);
 
 
@@ -45,6 +53,8 @@ void jenview_set_devtools(bool enabled);
 #define JENVIEW_ASSET_STR(name)  ((const char *)jenview_asset_##name##_data)
 #define JENVIEW_BIND_ASSET(name, route, mime) \
         jenview_bindmem(jenview_asset_##name##_data, jenview_asset_##name##_size, (route), (mime))
+#define JENVIEW_SET_ICON_ASSET(name) \
+        jenview_set_icon_mem(jenview_asset_##name##_data, jenview_asset_##name##_size)
 
 #if defined(__has_include)
 #if __has_include("../../build/generated/jenview_assets.h")

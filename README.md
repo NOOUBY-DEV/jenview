@@ -30,7 +30,7 @@ A minimal webview library for pure-C developers.
 
 ## Features
 
-- **Pure C11 API** — 16 functions in a single public header (`jenview.h`), zero third-party runtime dependencies beyond the system webview.
+- **Pure C11 API** — Clean, self-contained C11 API in a single public header (`jenview.h`), zero third-party runtime dependencies beyond the system webview.
 - **In-Memory Asset Serving & Compile-Time Baking** — Bind local files (`jenview_bindfile`) or bake `source/ui/` directly into your final executable using only `jenview.h` for single-binary apps with zero external files.
 - **Bidirectional JS/C Bridge** — Call C functions from JavaScript via `window.jenview_call(...)` and invoke JavaScript functions from C with safe string escaping.
 - **Zero-Ceremony Workflow** — Clone the repository, run `make init`, write C in `source/`, and build directly into a native binary.
@@ -236,6 +236,7 @@ int main(void)
 | Macro | Expands To |
 | :--- | :--- |
 | `JENVIEW_BIND_ASSET(name, route, mime)` | Calls `jenview_bindmem(...)` for the baked asset |
+| `JENVIEW_SET_ICON_ASSET(name)` | Calls `jenview_set_icon_mem(...)` using the baked asset |
 | `JENVIEW_ASSET_DATA(name)` | `const unsigned char *` pointer to the raw bytes |
 | `JENVIEW_ASSET_SIZE(name)` | Exact `size_t` byte length (excluding trailing NUL) |
 | `JENVIEW_ASSET_STR(name)` | NUL-terminated `const char *` view of the baked asset |
@@ -257,6 +258,14 @@ The resulting `build/app` binary can be copied anywhere (e.g. `~/Documents`) and
 | `jenview_navigate(url)` | Navigate the webview to a specific URL |
 | `jenview_set_title(title)` | Update the window title |
 | `jenview_set_size(width, height)` | Resize the window |
+| `jenview_set_min_size(width, height)` | Set minimum window size (`<= 0` clears the constraint) |
+| `jenview_set_max_size(width, height)` | Set maximum window size (`<= 0` clears the constraint) |
+| `jenview_set_resizable(resizable)` | Allow or lock window resizing |
+| `jenview_set_fullscreen(fullscreen)` | Enter or exit fullscreen mode |
+| `jenview_set_maximized(maximized)` | Maximize or unmaximize the window |
+| `jenview_minimize()` | Minimize (iconify) the window |
+| `jenview_set_icon_file(file_path)` | Set the window icon from an image file on disk |
+| `jenview_set_icon_mem(data, size)` | Set the window icon from an in-memory image buffer |
 | `jenview_set_devtools(enabled)` | Enable or disable the Web Inspector / DevTools |
 | `jenview_on_ready(fn, user_data)` | Register a callback invoked when page load finishes |
 | `jenview_on_close(fn, user_data)` | Intercept window close requests (return `false` to cancel) |
@@ -326,12 +335,24 @@ void jenview_eval(const char *script);
 void jenview_navigate(const char *url);
 void jenview_set_title(const char *title);
 void jenview_set_size(int width, int height);
+void jenview_set_min_size(int width, int height);
+void jenview_set_max_size(int width, int height);
+void jenview_set_resizable(bool resizable);
+void jenview_set_fullscreen(bool fullscreen);
+void jenview_set_maximized(bool maximized);
+void jenview_minimize(void);
+bool jenview_set_icon_file(const char *file_path);
+bool jenview_set_icon_mem(const void *data, size_t size);
 void jenview_set_devtools(bool enabled);
 ```
 
 - **`jenview_navigate`** loads a URL (such as `app://localhost/page.html`, `https://...`, or `data:text/html,...`).
 - **`jenview_set_title`** changes the window title (ignored if `NULL` or empty).
 - **`jenview_set_size`** resizes the window (`width` and `height` must be greater than `0`).
+- **`jenview_set_min_size`** / **`jenview_set_max_size`** set minimum and maximum window bounds in pixels; passing `0` (or `<= 0`) clears that constraint without affecting the other.
+- **`jenview_set_resizable`** enables or disables user window resizing.
+- **`jenview_set_fullscreen`** / **`jenview_set_maximized`** / **`jenview_minimize`** toggle fullscreen, toggle maximized state, or minimize the window.
+- **`jenview_set_icon_file`** / **`jenview_set_icon_mem`** set the window icon from PNG, SVG, ICO, JPEG, or WebP data (up to 16 MiB). For baked assets, use `JENVIEW_SET_ICON_ASSET(name)`.
 - **`jenview_set_devtools`** enables or disables the built-in Web Inspector / DevTools (disabled by default). When enabled, right-clicking the page exposes "Inspect Element"; setting `false` also closes an open inspector.
 
 These functions can be called either before `jenview_run` or at runtime from inside a C callback.

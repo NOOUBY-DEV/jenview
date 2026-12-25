@@ -53,6 +53,13 @@ void jenview_os_eval_js(jenview_os_state *os, const char *script);
 
 void jenview_os_set_title(jenview_os_state *os, const char *title);
 void jenview_os_set_size(jenview_os_state *os, int width, int height);
+void jenview_os_set_min_size(jenview_os_state *os, int width, int height);
+void jenview_os_set_max_size(jenview_os_state *os, int width, int height);
+void jenview_os_set_resizable(jenview_os_state *os, bool resizable);
+void jenview_os_set_fullscreen(jenview_os_state *os, bool fullscreen);
+void jenview_os_set_maximized(jenview_os_state *os, bool maximized);
+void jenview_os_minimize(jenview_os_state *os);
+bool jenview_os_set_icon_mem(jenview_os_state *os, const void *data, size_t size);
 void jenview_os_set_devtools(jenview_os_state *os, bool enabled);
 
 
