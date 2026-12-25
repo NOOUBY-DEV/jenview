@@ -92,20 +92,27 @@ USER_OBJS := $(patsubst source/%.c,$(BUILD_DIR)/user/%.o,$(USER_SRCS))
 
 BAKER_BIN := $(BUILD_DIR)/tools/baker$(EXE_EXT)
 
-ifneq ($(filter celebration run-celebration $(BUILD_DIR)/celebration$(EXE_EXT),$(MAKECMDGOALS)),)
-ACTIVE_UI_DIR := testing/celebration/ui
-else ifneq ($(filter test baked-test run-baked-test $(BUILD_DIR)/baked-test$(EXE_EXT),$(MAKECMDGOALS)),)
-ACTIVE_UI_DIR := testing/baked-test/ui
-else
-ACTIVE_UI_DIR := $(UI_DIR)
-endif
-
-ACTIVE_UI_FILES := $(sort $(call rfiles,$(ACTIVE_UI_DIR)))
 GEN_DIR := $(BUILD_DIR)/generated
+
+UI_FILES := $(sort $(call rfiles,$(UI_DIR)))
 ASSETS_H := $(GEN_DIR)/jenview_assets.h
 ASSETS_C := $(GEN_DIR)/baked_assets.c
 ASSETS_O := $(GEN_DIR)/baked_assets.o
-ASSETS_MANIFEST := $(GEN_DIR)/.manifest
+ASSETS_MANIFEST := $(GEN_DIR)/.user.manifest
+
+BAKED_TEST_UI_DIR := testing/baked-test/ui
+BAKED_TEST_UI_FILES := $(sort $(call rfiles,$(BAKED_TEST_UI_DIR)))
+BAKED_TEST_ASSETS_H := $(GEN_DIR)/baked_test_assets.h
+BAKED_TEST_ASSETS_C := $(GEN_DIR)/baked_test_assets.c
+BAKED_TEST_ASSETS_O := $(GEN_DIR)/baked_test_assets.o
+BAKED_TEST_MANIFEST := $(GEN_DIR)/.baked_test.manifest
+
+CELEBRATION_UI_DIR := testing/celebration/ui
+CELEBRATION_UI_FILES := $(sort $(call rfiles,$(CELEBRATION_UI_DIR)))
+CELEBRATION_ASSETS_H := $(GEN_DIR)/celebration_assets.h
+CELEBRATION_ASSETS_C := $(GEN_DIR)/celebration_assets.c
+CELEBRATION_ASSETS_O := $(GEN_DIR)/celebration_assets.o
+CELEBRATION_MANIFEST := $(GEN_DIR)/.celebration.manifest
 
 TEST_BINS := \
 	$(BUILD_DIR)/window-test$(EXE_EXT) \
@@ -306,13 +313,13 @@ $(BAKER_BIN): jenview/tools/baker.c
 
 $(ASSETS_MANIFEST): FORCE
 	@mkdir -p $(dir $@)
-	@printf '%s:%s\n' '$(ACTIVE_UI_DIR)' '$(ACTIVE_UI_FILES)' > $@.tmp
+	@printf '%s:%s\n' '$(UI_DIR)' '$(UI_FILES)' > $@.tmp
 	@if ! cmp -s $@.tmp $@ 2>/dev/null; then mv $@.tmp $@; else rm -f $@.tmp; fi
 
 
-$(ASSETS_C): $(BAKER_BIN) $(ACTIVE_UI_FILES) $(ASSETS_MANIFEST)
+$(ASSETS_C): $(BAKER_BIN) $(UI_FILES) $(ASSETS_MANIFEST)
 	@mkdir -p $(GEN_DIR)
-	./$(BAKER_BIN) $(ASSETS_H) $(ASSETS_C) $(ACTIVE_UI_DIR) $(ACTIVE_UI_FILES)
+	./$(BAKER_BIN) $(ASSETS_H) $(ASSETS_C) $(UI_DIR) $(UI_FILES)
 
 
 $(ASSETS_H): $(ASSETS_C)
@@ -322,6 +329,46 @@ $(ASSETS_H): $(ASSETS_C)
 $(ASSETS_O): $(ASSETS_C) $(ASSETS_H)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $(ASSETS_C) -o $@
+
+
+$(BAKED_TEST_MANIFEST): FORCE
+	@mkdir -p $(dir $@)
+	@printf '%s:%s\n' '$(BAKED_TEST_UI_DIR)' '$(BAKED_TEST_UI_FILES)' > $@.tmp
+	@if ! cmp -s $@.tmp $@ 2>/dev/null; then mv $@.tmp $@; else rm -f $@.tmp; fi
+
+
+$(BAKED_TEST_ASSETS_C): $(BAKER_BIN) $(BAKED_TEST_UI_FILES) $(BAKED_TEST_MANIFEST)
+	@mkdir -p $(GEN_DIR)
+	./$(BAKER_BIN) $(BAKED_TEST_ASSETS_H) $(BAKED_TEST_ASSETS_C) $(BAKED_TEST_UI_DIR) $(BAKED_TEST_UI_FILES)
+
+
+$(BAKED_TEST_ASSETS_H): $(BAKED_TEST_ASSETS_C)
+	@:
+
+
+$(BAKED_TEST_ASSETS_O): $(BAKED_TEST_ASSETS_C) $(BAKED_TEST_ASSETS_H)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $(BAKED_TEST_ASSETS_C) -o $@
+
+
+$(CELEBRATION_MANIFEST): FORCE
+	@mkdir -p $(dir $@)
+	@printf '%s:%s\n' '$(CELEBRATION_UI_DIR)' '$(CELEBRATION_UI_FILES)' > $@.tmp
+	@if ! cmp -s $@.tmp $@ 2>/dev/null; then mv $@.tmp $@; else rm -f $@.tmp; fi
+
+
+$(CELEBRATION_ASSETS_C): $(BAKER_BIN) $(CELEBRATION_UI_FILES) $(CELEBRATION_MANIFEST)
+	@mkdir -p $(GEN_DIR)
+	./$(BAKER_BIN) $(CELEBRATION_ASSETS_H) $(CELEBRATION_ASSETS_C) $(CELEBRATION_UI_DIR) $(CELEBRATION_UI_FILES)
+
+
+$(CELEBRATION_ASSETS_H): $(CELEBRATION_ASSETS_C)
+	@:
+
+
+$(CELEBRATION_ASSETS_O): $(CELEBRATION_ASSETS_C) $(CELEBRATION_ASSETS_H)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $(CELEBRATION_ASSETS_C) -o $@
 
 
 
@@ -367,9 +414,9 @@ $(BUILD_DIR)/bindmem-test$(EXE_EXT): testing/bindmem-test/bindmem-test.c $(CORE_
 	$(CC) $(CFLAGS) $< $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
 
 
-$(BUILD_DIR)/baked-test$(EXE_EXT): testing/baked-test/baked-test.c $(ASSETS_O) $(CORE_OBJS) $(OS_OBJ) | $(ASSETS_H)
+$(BUILD_DIR)/baked-test$(EXE_EXT): testing/baked-test/baked-test.c $(BAKED_TEST_ASSETS_O) $(CORE_OBJS) $(OS_OBJ) | $(BAKED_TEST_ASSETS_H)
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $< $(ASSETS_O) $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
+	$(CC) $(CFLAGS) $< $(BAKED_TEST_ASSETS_O) $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
 
 
 $(BUILD_DIR)/bridge-test$(EXE_EXT): testing/bridge-test/bridge-test.c $(CORE_OBJS) $(OS_OBJ)
@@ -417,9 +464,9 @@ $(BUILD_DIR)/helloworld$(EXE_EXT): testing/helloworld/helloworld.c $(CORE_OBJS) 
 	$(CC) $(CFLAGS) $< $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
 
 
-$(BUILD_DIR)/celebration$(EXE_EXT): testing/celebration/celebration.c $(ASSETS_O) $(CORE_OBJS) $(OS_OBJ) | $(ASSETS_H)
+$(BUILD_DIR)/celebration$(EXE_EXT): testing/celebration/celebration.c $(CELEBRATION_ASSETS_O) $(CORE_OBJS) $(OS_OBJ) | $(CELEBRATION_ASSETS_H)
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $< $(ASSETS_O) $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
+	$(CC) $(CFLAGS) $< $(CELEBRATION_ASSETS_O) $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
 
 
 -include $(DEPS)

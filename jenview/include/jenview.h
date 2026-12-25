@@ -86,6 +86,12 @@ bool jenview_dialog_pick_folder(
 #if __has_include("../../build/generated/jenview_assets.h")
 #include "../../build/generated/jenview_assets.h"
 #endif
+#if __has_include("../../build/generated/baked_test_assets.h")
+#include "../../build/generated/baked_test_assets.h"
+#endif
+#if __has_include("../../build/generated/celebration_assets.h")
+#include "../../build/generated/celebration_assets.h"
+#endif
 #endif
 
 
