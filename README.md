@@ -200,7 +200,7 @@ int main(void)
 
 To ship a single standalone executable with no external UI files on disk, place your web files under `source/ui/` (configurable via `UI_DIR=...`).
 
-During `make build`, jenview's pure-C11 asset baker (`jenview/tools/baker.c`) automatically converts every file in `source/ui/` into C byte arrays in `build/generated/jenview_assets.h`, which `jenview.h` includes automatically via a file-relative path — no extra `#include` or compiler `-I` flags needed (so your LSP picks up all symbols out of the box):
+During `make build`, jenview's pure-C11 asset baker (`jenview/source/baker.c`) automatically converts every file in `source/ui/` into C byte arrays in `build/generated/jenview_assets.h`, which `jenview.h` includes automatically via a file-relative path — no extra `#include` or compiler `-I` flags needed (so your LSP picks up all symbols out of the box):
 
 - `source/ui/index.html` → symbol `index_html`
 - `source/ui/css/base.css` → symbol `css_base_css`

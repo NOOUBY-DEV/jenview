@@ -90,7 +90,7 @@ OS_OBJ := $(BUILD_DIR)/os-binding.o
 USER_SRCS := $(call rwildcard,source,*.c)
 USER_OBJS := $(patsubst source/%.c,$(BUILD_DIR)/user/%.o,$(USER_SRCS))
 
-BAKER_BIN := $(BUILD_DIR)/tools/baker$(EXE_EXT)
+BAKER_BIN := $(BUILD_DIR)/baker$(EXE_EXT)
 
 GEN_DIR := $(BUILD_DIR)/generated
 
@@ -306,7 +306,7 @@ run-celebration: celebration
 
 
 # --- Asset baker & generated assets ---
-$(BAKER_BIN): jenview/tools/baker.c
+$(BAKER_BIN): jenview/source/baker.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $< -o $@
 
