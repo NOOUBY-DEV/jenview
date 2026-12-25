@@ -333,3 +333,61 @@ void jenview_lifecycle_set_devtools(jenview_app *app, bool enabled)
 
         jenview_os_set_devtools(app->os, enabled);
 }
+
+
+bool jenview_lifecycle_dialog_open_file(
+        jenview_app *app,
+        const char *title,
+        const char *filter,
+        char *out_path,
+        size_t out_size
+)
+{
+        if (!app || !app->is_initialized || !out_path || out_size == 0)
+        {
+                return false;
+        }
+
+        return jenview_os_dialog_open_file(app->os, title, filter, out_path, out_size);
+}
+
+
+bool jenview_lifecycle_dialog_save_file(
+        jenview_app *app,
+        const char *title,
+        const char *default_name,
+        const char *filter,
+        char *out_path,
+        size_t out_size
+)
+{
+        if (!app || !app->is_initialized || !out_path || out_size == 0)
+        {
+                return false;
+        }
+
+        return jenview_os_dialog_save_file(
+                app->os,
+                title,
+                default_name,
+                filter,
+                out_path,
+                out_size
+        );
+}
+
+
+bool jenview_lifecycle_dialog_pick_folder(
+        jenview_app *app,
+        const char *title,
+        char *out_path,
+        size_t out_size
+)
+{
+        if (!app || !app->is_initialized || !out_path || out_size == 0)
+        {
+                return false;
+        }
+
+        return jenview_os_dialog_pick_folder(app->os, title, out_path, out_size);
+}

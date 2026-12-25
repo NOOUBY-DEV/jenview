@@ -116,6 +116,7 @@ TEST_BINS := \
 	$(BUILD_DIR)/dispatch-test$(EXE_EXT) \
 	$(BUILD_DIR)/hooks-test$(EXE_EXT) \
 	$(BUILD_DIR)/controls-test$(EXE_EXT) \
+	$(BUILD_DIR)/dialog-test$(EXE_EXT) \
 	$(BUILD_DIR)/helloworld$(EXE_EXT)
 
 DEPS := $(CORE_OBJS:.o=.d) $(OS_OBJ:.o=.d) $(USER_OBJS:.o=.d)
@@ -136,6 +137,7 @@ DEPS := $(CORE_OBJS:.o=.d) $(OS_OBJ:.o=.d) $(USER_OBJS:.o=.d)
 	dispatch-test run-dispatch-test \
 	hooks-test run-hooks-test \
 	controls-test run-controls-test \
+	dialog-test run-dialog-test \
 	helloworld run-helloworld
 
 
@@ -175,6 +177,7 @@ test:
 	@echo "[test] dispatch-test" && ./$(BUILD_DIR)/dispatch-test$(EXE_EXT)
 	@echo "[test] hooks-test" && ./$(BUILD_DIR)/hooks-test$(EXE_EXT)
 	@echo "[test] controls-test" && ./$(BUILD_DIR)/controls-test$(EXE_EXT)
+	@echo "[test] dialog-test" && ./$(BUILD_DIR)/dialog-test$(EXE_EXT)
 	@echo "[test] helloworld" && ./$(BUILD_DIR)/helloworld$(EXE_EXT)
 
 
@@ -262,6 +265,10 @@ run-hooks-test: hooks-test
 controls-test: $(BUILD_DIR)/controls-test$(EXE_EXT)
 run-controls-test: controls-test
 	./$(BUILD_DIR)/controls-test$(EXE_EXT) --interactive
+
+dialog-test: $(BUILD_DIR)/dialog-test$(EXE_EXT)
+run-dialog-test: dialog-test
+	./$(BUILD_DIR)/dialog-test$(EXE_EXT) --interactive
 
 helloworld: $(BUILD_DIR)/helloworld$(EXE_EXT)
 run-helloworld: helloworld
@@ -365,6 +372,11 @@ $(BUILD_DIR)/hooks-test$(EXE_EXT): testing/hooks-test/hooks-test.c $(CORE_OBJS) 
 
 
 $(BUILD_DIR)/controls-test$(EXE_EXT): testing/controls-test/controls-test.c $(CORE_OBJS) $(OS_OBJ)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $< $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
+
+
+$(BUILD_DIR)/dialog-test$(EXE_EXT): testing/dialog-test/dialog-test.c $(CORE_OBJS) $(OS_OBJ)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $< $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
 

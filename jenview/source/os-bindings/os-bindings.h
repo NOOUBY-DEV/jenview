@@ -62,6 +62,28 @@ void jenview_os_minimize(jenview_os_state *os);
 bool jenview_os_set_icon_mem(jenview_os_state *os, const void *data, size_t size);
 void jenview_os_set_devtools(jenview_os_state *os, bool enabled);
 
+bool jenview_os_dialog_open_file(
+        jenview_os_state *os,
+        const char *title,
+        const char *filter,
+        char *out_path,
+        size_t out_size
+);
+bool jenview_os_dialog_save_file(
+        jenview_os_state *os,
+        const char *title,
+        const char *default_name,
+        const char *filter,
+        char *out_path,
+        size_t out_size
+);
+bool jenview_os_dialog_pick_folder(
+        jenview_os_state *os,
+        const char *title,
+        char *out_path,
+        size_t out_size
+);
+
 
 
 

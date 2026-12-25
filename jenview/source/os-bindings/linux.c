@@ -778,3 +778,284 @@ void jenview_os_set_devtools(jenview_os_state *os, bool enabled)
 
         webkit_settings_set_enable_developer_extras(settings, enabled ? TRUE : FALSE);
 }
+
+
+static void maybe_enable_xdg_portal(void)
+{
+        static bool checked = false;
+        if (checked)
+        {
+                return;
+        }
+        checked = true;
+
+        if (g_getenv("GTK_USE_PORTAL") != NULL)
+        {
+                return;
+        }
+
+        GError *error = NULL;
+        GDBusConnection *bus = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, &error);
+        if (!bus)
+        {
+                if (error)
+                {
+                        g_error_free(error);
+                }
+                return;
+        }
+
+        GVariant *res = g_dbus_connection_call_sync(
+                bus,
+                "org.freedesktop.DBus",
+                "/org/freedesktop/DBus",
+                "org.freedesktop.DBus",
+                "NameHasOwner",
+                g_variant_new("(s)", "org.freedesktop.portal.Desktop"),
+                G_VARIANT_TYPE("(b)"),
+                G_DBUS_CALL_FLAGS_NONE,
+                500,
+                NULL,
+                &error
+        );
+
+        if (res)
+        {
+                gboolean has_owner = FALSE;
+                g_variant_get(res, "(b)", &has_owner);
+                g_variant_unref(res);
+
+                if (has_owner)
+                {
+                        g_setenv("GTK_USE_PORTAL", "1", FALSE);
+                }
+        }
+        else if (error)
+        {
+                g_error_free(error);
+        }
+
+        g_object_unref(bus);
+}
+
+
+static void apply_file_filter(GtkFileChooser *chooser, const char *filter)
+{
+        if (!chooser || !filter || filter[0] == '\0')
+        {
+                return;
+        }
+
+        const char *pipe = jenview_sys_strchr(filter, '|');
+        const char *patterns = pipe ? (pipe + 1) : filter;
+
+        GtkFileFilter *ff = gtk_file_filter_new();
+        if (pipe && pipe > filter)
+        {
+                size_t name_len = (size_t)(pipe - filter);
+                char *name = jenview_sys_malloc(name_len + 1);
+                if (name)
+                {
+                        jenview_sys_memcpy(name, filter, name_len);
+                        name[name_len] = '\0';
+                        gtk_file_filter_set_name(ff, name);
+                        jenview_sys_free(name);
+                }
+        }
+        else
+        {
+                gtk_file_filter_set_name(ff, filter);
+        }
+
+        bool added_any = false;
+        const char *p = patterns;
+
+        while (*p != '\0')
+        {
+                while (*p == ' ' || *p == ';' || *p == ',')
+                {
+                        p++;
+                }
+
+                const char *start = p;
+                while (*p != '\0' && *p != ';' && *p != ',')
+                {
+                        p++;
+                }
+
+                const char *end = p;
+                while (end > start && end[-1] == ' ')
+                {
+                        end--;
+                }
+
+                if (end > start)
+                {
+                        size_t pat_len = (size_t)(end - start);
+                        char *pat = jenview_sys_malloc(pat_len + 1);
+                        if (pat)
+                        {
+                                jenview_sys_memcpy(pat, start, pat_len);
+                                pat[pat_len] = '\0';
+                                gtk_file_filter_add_pattern(ff, pat);
+                                jenview_sys_free(pat);
+                                added_any = true;
+                        }
+                }
+        }
+
+        if (added_any)
+        {
+                gtk_file_chooser_add_filter(chooser, ff);
+
+                GtkFileFilter *all = gtk_file_filter_new();
+                gtk_file_filter_set_name(all, "All Files");
+                gtk_file_filter_add_pattern(all, "*");
+                gtk_file_chooser_add_filter(chooser, all);
+        }
+        else
+        {
+                g_object_ref_sink(ff);
+                g_object_unref(ff);
+        }
+}
+
+
+static bool run_file_dialog(
+        jenview_os_state *os,
+        GtkFileChooserAction action,
+        const char *title,
+        const char *default_title,
+        const char *accept_label,
+        const char *default_name,
+        const char *filter,
+        char *out_path,
+        size_t out_size
+)
+{
+        if (!os || !out_path || out_size == 0)
+        {
+                return false;
+        }
+
+        out_path[0] = '\0';
+        maybe_enable_xdg_portal();
+
+        const char *final_title = (title && title[0] != '\0') ? title : default_title;
+        GtkWindow *parent = os->window ? GTK_WINDOW(os->window) : NULL;
+
+        GtkFileChooserNative *native = gtk_file_chooser_native_new(
+                final_title,
+                parent,
+                action,
+                accept_label,
+                "_Cancel"
+        );
+        if (!native)
+        {
+                return false;
+        }
+
+        GtkFileChooser *chooser = GTK_FILE_CHOOSER(native);
+
+        if (action == GTK_FILE_CHOOSER_ACTION_SAVE)
+        {
+                gtk_file_chooser_set_do_overwrite_confirmation(chooser, TRUE);
+                if (default_name && default_name[0] != '\0')
+                {
+                        gtk_file_chooser_set_current_name(chooser, default_name);
+                }
+        }
+
+        if (action != GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER)
+        {
+                apply_file_filter(chooser, filter);
+        }
+
+        gint response = gtk_native_dialog_run(GTK_NATIVE_DIALOG(native));
+        bool ok = false;
+
+        if (response == GTK_RESPONSE_ACCEPT)
+        {
+                char *filename = gtk_file_chooser_get_filename(chooser);
+                if (filename)
+                {
+                        size_t len = jenview_sys_strlen(filename);
+                        if (len < out_size)
+                        {
+                                jenview_sys_memcpy(out_path, filename, len + 1);
+                                ok = true;
+                        }
+                        g_free(filename);
+                }
+        }
+
+        g_object_unref(native);
+        return ok;
+}
+
+
+bool jenview_os_dialog_open_file(
+        jenview_os_state *os,
+        const char *title,
+        const char *filter,
+        char *out_path,
+        size_t out_size
+)
+{
+        return run_file_dialog(
+                os,
+                GTK_FILE_CHOOSER_ACTION_OPEN,
+                title,
+                "Open File",
+                "_Open",
+                NULL,
+                filter,
+                out_path,
+                out_size
+        );
+}
+
+
+bool jenview_os_dialog_save_file(
+        jenview_os_state *os,
+        const char *title,
+        const char *default_name,
+        const char *filter,
+        char *out_path,
+        size_t out_size
+)
+{
+        return run_file_dialog(
+                os,
+                GTK_FILE_CHOOSER_ACTION_SAVE,
+                title,
+                "Save File",
+                "_Save",
+                default_name,
+                filter,
+                out_path,
+                out_size
+        );
+}
+
+
+bool jenview_os_dialog_pick_folder(
+        jenview_os_state *os,
+        const char *title,
+        char *out_path,
+        size_t out_size
+)
+{
+        return run_file_dialog(
+                os,
+                GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER,
+                title,
+                "Select Folder",
+                "_Select",
+                NULL,
+                NULL,
+                out_path,
+                out_size
+        );
+}

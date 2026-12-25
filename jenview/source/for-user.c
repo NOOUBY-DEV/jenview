@@ -244,3 +244,61 @@ void jenview_set_devtools(bool enabled)
 {
         jenview_lifecycle_set_devtools(&g_app, enabled);
 }
+
+
+bool jenview_dialog_open_file(
+        const char *title,
+        const char *filter,
+        char *out_path,
+        size_t out_size
+)
+{
+        if (!out_path || out_size == 0)
+        {
+                return false;
+        }
+
+        out_path[0] = '\0';
+        return jenview_lifecycle_dialog_open_file(&g_app, title, filter, out_path, out_size);
+}
+
+
+bool jenview_dialog_save_file(
+        const char *title,
+        const char *default_name,
+        const char *filter,
+        char *out_path,
+        size_t out_size
+)
+{
+        if (!out_path || out_size == 0)
+        {
+                return false;
+        }
+
+        out_path[0] = '\0';
+        return jenview_lifecycle_dialog_save_file(
+                &g_app,
+                title,
+                default_name,
+                filter,
+                out_path,
+                out_size
+        );
+}
+
+
+bool jenview_dialog_pick_folder(
+        const char *title,
+        char *out_path,
+        size_t out_size
+)
+{
+        if (!out_path || out_size == 0)
+        {
+                return false;
+        }
+
+        out_path[0] = '\0';
+        return jenview_lifecycle_dialog_pick_folder(&g_app, title, out_path, out_size);
+}

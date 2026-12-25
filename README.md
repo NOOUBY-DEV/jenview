@@ -270,6 +270,9 @@ The resulting `build/app` binary can be copied anywhere (e.g. `~/Documents`) and
 | `jenview_set_icon_file(file_path)` | Set the window icon from an image file on disk |
 | `jenview_set_icon_mem(data, size)` | Set the window icon from an in-memory image buffer |
 | `jenview_set_devtools(enabled)` | Enable or disable the Web Inspector / DevTools |
+| `jenview_dialog_open_file(title, filter, out_path, out_size)` | Show a native open-file dialog |
+| `jenview_dialog_save_file(title, default_name, filter, out_path, out_size)` | Show a native save-file dialog |
+| `jenview_dialog_pick_folder(title, out_path, out_size)` | Show a native folder-picker dialog |
 | `jenview_on_ready(fn, user_data)` | Register a callback invoked when page load finishes |
 | `jenview_on_close(fn, user_data)` | Intercept window close requests (return `false` to cancel) |
 | `jenview_run()` | Show the window and run the native event loop (blocking) |
@@ -364,6 +367,35 @@ void jenview_set_devtools(bool enabled);
 - **`jenview_set_devtools`** enables or disables the built-in Web Inspector / DevTools (disabled by default). When enabled, right-clicking the page exposes "Inspect Element"; setting `false` also closes an open inspector.
 
 These functions can be called either before `jenview_run` or at runtime from inside a C callback.
+
+### Native File Dialogs
+
+```c
+bool jenview_dialog_open_file(
+        const char *title,
+        const char *filter,
+        char *out_path,
+        size_t out_size
+);
+bool jenview_dialog_save_file(
+        const char *title,
+        const char *default_name,
+        const char *filter,
+        char *out_path,
+        size_t out_size
+);
+bool jenview_dialog_pick_folder(
+        const char *title,
+        char *out_path,
+        size_t out_size
+);
+```
+
+- Writes the selected path into the caller-provided buffer `out_path` and returns `true`; returns `false` (leaving `out_path` empty) if the user cancels, arguments are invalid, or the path does not fit in `out_size`.
+- **`title`** — Optional dialog title (`NULL` uses a sensible default).
+- **`default_name`** — Optional suggested filename for save dialogs (e.g. `"notes.txt"`).
+- **`filter`** — Optional glob filter, either bare (`"*.png;*.jpg;*.svg"`) or labeled (`"Images|*.png;*.jpg;*.svg"`). An `"All Files"` fallback filter is also added automatically.
+- **Linux desktop integration** — Uses `GtkFileChooserNative` with automatic **XDG Desktop Portal** detection when `org.freedesktop.portal.Desktop` is active on the session bus (so KDE, GNOME, and Wayland/WM setups using `xdg-desktop-portal-kde`, `xdg-desktop-portal-gtk`, or `xdg-desktop-portal-termfilechooser` like yazi/ranger/lf use the user's configured picker), falling back cleanly to GTK3's built-in dialog when no portal is running (or when `GTK_USE_PORTAL=0` is set).
 
 ---
 

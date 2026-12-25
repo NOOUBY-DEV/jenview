@@ -80,6 +80,28 @@ bool jenview_lifecycle_set_icon_file(jenview_app *app, const char *file_path);
 bool jenview_lifecycle_set_icon_mem(jenview_app *app, const void *data, size_t size);
 void jenview_lifecycle_set_devtools(jenview_app *app, bool enabled);
 
+bool jenview_lifecycle_dialog_open_file(
+        jenview_app *app,
+        const char *title,
+        const char *filter,
+        char *out_path,
+        size_t out_size
+);
+bool jenview_lifecycle_dialog_save_file(
+        jenview_app *app,
+        const char *title,
+        const char *default_name,
+        const char *filter,
+        char *out_path,
+        size_t out_size
+);
+bool jenview_lifecycle_dialog_pick_folder(
+        jenview_app *app,
+        const char *title,
+        char *out_path,
+        size_t out_size
+);
+
 
 bool jenview_assets_bind_file(
         jenview_app *app,

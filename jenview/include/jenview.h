@@ -49,6 +49,25 @@ bool jenview_set_icon_file(const char *file_path);
 bool jenview_set_icon_mem(const void *data, size_t size);
 void jenview_set_devtools(bool enabled);
 
+bool jenview_dialog_open_file(
+        const char *title,
+        const char *filter,
+        char *out_path,
+        size_t out_size
+);
+bool jenview_dialog_save_file(
+        const char *title,
+        const char *default_name,
+        const char *filter,
+        char *out_path,
+        size_t out_size
+);
+bool jenview_dialog_pick_folder(
+        const char *title,
+        char *out_path,
+        size_t out_size
+);
+
 
 
 
