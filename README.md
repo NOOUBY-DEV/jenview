@@ -1,191 +1,117 @@
-# **jenview**
+# jenview
 
 ![C](https://img.shields.io/badge/C-11-blue.svg)
+![License](https://img.shields.io/badge/License-GPLv3-lightgrey.svg)
+![Platform](https://img.shields.io/badge/Platform-Linux-informational.svg)
 
 A minimal webview library for pure-C developers.
 
-jenview lets you build desktop apps using C for the backend and standard HTML, CSS, and JavaScript for the UI. It is designed to be cloned and built directly inside your project with a minimalist C API and no extra framework overhead.
+**jenview** lets you build native desktop applications using C11 for the backend and standard HTML, CSS, and JavaScript for the UI. It is designed around a direct clone-and-build workflow with a small, self-contained C API and no external framework overhead.
 
-<br>
-
-## **AI Disclaimer**
-
+> **AI Disclaimer**
+>
 > This project is fully written in AI, if you don't like it, then don't use it and do not complain. But to those who are skeptical, AI is not a slop faucet, it is a tool to build useful things (eg. boilerplate code), and it can be done well with the right engineering mindset and awareness.
 
-<br>
+---
 
-## **Table of Contents**
+## Contents
 
-* [Platform Support](#platform-support)
-* [Installation and Setup](#installation-and-setup)
-* [API Documentation](#api-documentation)
-* [Minimal Example](#minimal-example)
+- [Features](#features)
+- [Platform Support](#platform-support)
+- [Quick Start](#quick-start)
+- [Makefile Targets](#makefile-targets)
+- [Minimal Example](#minimal-example)
+- [C API Reference](#c-api-reference)
+- [Frontend Integration (HTML, CSS, JS)](#frontend-integration-html-css-js)
+- [License](#license)
 
-<br>
-<br>
+---
 
-## **Platform Support**
+## Features
 
-Linux is supported only for now (GTK3 + WebKitGTK 4.1). macOS and Windows backends are planned next.
+- **Pure C11 API** — 11 functions in a single public header (`jenview.h`), zero third-party runtime dependencies beyond the system webview.
+- **In-Memory Asset Serving** — Bind local HTML, CSS, JS, JSON, SVG, images, fonts, or WASM files to `app://localhost` routes with automatic MIME detection.
+- **Bidirectional JS/C Bridge** — Call C functions from JavaScript via `window.jenview_call(...)` and invoke JavaScript functions from C with safe string escaping.
+- **Zero-Ceremony Workflow** — Clone the repository, run `make init`, write C in `source/`, and build directly into a native binary.
 
-<br>
-<br>
+---
 
-## **Installation and Setup**
+## Platform Support
 
-jenview uses a direct clone-and-build-within workflow.
+| Platform | Status | Backend | Requirements |
+| :--- | :--- | :--- | :--- |
+| **Linux** | Supported | GTK3 + WebKitGTK 4.1 | `gcc`/`clang`, `make`, `pkg-config`, `webkit2gtk-4.1` |
+| **macOS** | Planned | Cocoa + WebKit | — |
+| **Windows** | Planned | Win32 | — |
 
-### Quick Start
-
-1. Clone the repository:
-
-```sh
-git clone git@github.com:NOOUBY-DEV/jenview.git my-app
-cd my-app
-```
-
-2. Initialize your workspace:
-
-```sh
-make init
-```
-
-`make init` removes `testing/`, `compile-flags.txt`, `.git/`, and `.gitignore`, then creates a `source/` directory with a starter `source/main.c`.
-
-3. Build and run your app:
+### Installing Linux Dependencies
 
 ```sh
-make build-run
+# Debian / Ubuntu
+sudo apt install build-essential pkg-config libwebkit2gtk-4.1-dev
+
+# Fedora
+sudo dnf install gcc make pkgconf-pkg-config webkit2gtk4.1-devel
+
+# Arch Linux
+sudo pacman -S base-devel pkgconf webkit2gtk-4.1
 ```
 
-### Makefile Commands
+---
 
-* `make init` — cleans repo-only files and sets up `source/`
-* `make build` — compiles all `.c` files in `source/` (recursively) with jenview into `build/app`
-* `make run` — runs `build/app`
-* `make build-run` — builds and runs `build/app`
-* `make test` — builds and runs the built-in test suites (only available before `make init`)
-* `make clean` — removes the `build/` directory
+## Quick Start
 
-You can override the output binary name or compiler if needed:
+1. **Clone the repository into your project directory:**
+
+   ```sh
+   git clone git@github.com:NOOUBY-DEV/jenview.git my-app
+   cd my-app
+   ```
+
+2. **Initialize your workspace:**
+
+   ```sh
+   make init
+   ```
+
+   This removes repository-only files (`testing/`, `compile-flags.txt`, `.git/`, `.gitignore`) and creates a starter `source/main.c`.
+
+3. **Build and run:**
+
+   ```sh
+   make build-run
+   ```
+
+---
+
+## Makefile Targets
+
+| Command | Description |
+| :--- | :--- |
+| `make init` | Cleans template/repo files and creates `source/main.c` |
+| `make build` | Recursively compiles all `.c` files in `source/` with jenview into `build/app` |
+| `make run` | Runs the compiled binary (`build/app`) |
+| `make build-run` | Builds and runs the application |
+| `make test` | Builds and runs the built-in test suites (available before `make init`) |
+| `make clean` | Removes the `build/` directory |
+
+You can override the output name, compiler, or compiler flags on the command line:
 
 ```sh
 make build-run APP_NAME=my-app CC=clang
 ```
 
-<br>
-<br>
+---
 
-## **API Documentation**
+## Minimal Example
 
-Include the public header using a relative path from `source/`:
+Include the public header relative to `source/`:
 
 ```c
 #include "../jenview/include/jenview.h"
 ```
 
-The functions below are ordered by how you use them in a typical application.
-
-### 1. Initialize
-
-```c
-bool jenview_init(const char *title, int width, int height);
-```
-
-Initializes the global jenview instance and creates the native window and webview.
-
-* `title`: window title (defaults to `"jenview"` if `NULL` or empty)
-* `width`, `height`: initial window size in pixels (must be greater than `0`)
-* Returns `true` on success, `false` on failure.
-
-### 2. Bind Assets
-
-```c
-bool jenview_bindfile(const char *file_path, const char *route, const char *mime_type);
-```
-
-Loads a local file into memory and binds it to an internal `app://localhost` route.
-
-* `file_path`: path to the file on disk
-* `route`: URL route (e.g. `"/"`, `"/style.css"`, `"/js/app.js"`). Leading `/` is added automatically if omitted.
-* `mime_type`: optional MIME type override. Pass `NULL` to auto-detect from the file extension (`.html`, `.css`, `.js`, `.mjs`, `.json`, `.svg`, `.png`, `.jpg`, `.gif`, `.webp`, `.ico`, `.wasm`, `.woff`, `.woff2`, `.ttf`, `.xml`, `.txt`).
-* Returns `true` on success, `false` if the file cannot be read or arguments are invalid.
-
-If you do not call `jenview_navigate`, `jenview_run` automatically loads `"/"` (or the first bound route if `"/"` is not bound).
-
-### 3. Bind Callbacks (JS to C)
-
-```c
-typedef void (*jenview_callback_fn)(const char *arg, void *user_data);
-
-bool jenview_bindcallback(const char *name, jenview_callback_fn fn, void *user_data);
-```
-
-Registers a C function that JavaScript can call by name.
-
-* `name`: callback name (cannot be empty or contain `\n` / `\r`)
-* `fn`: C callback function
-* `user_data`: optional pointer passed to `fn` on each call
-* Returns `true` on success, `false` on invalid arguments.
-
-From JavaScript, call the bound C function with:
-
-```js
-window.jenview_call("callback_name", "optional string argument");
-```
-
-### 4. Window Controls and Navigation (Optional)
-
-```c
-void jenview_navigate(const char *url);
-void jenview_set_title(const char *title);
-void jenview_set_size(int width, int height);
-```
-
-* `jenview_navigate`: loads a custom URL (e.g. `app://localhost/page.html`, `https://...`, or `data:text/html,...`).
-* `jenview_set_title`: updates the window title.
-* `jenview_set_size`: resizes the window (width and height must be greater than `0`).
-
-These can be called before `jenview_run` or at runtime from inside a C callback.
-
-### 5. Run the Event Loop
-
-```c
-void jenview_run(void);
-```
-
-Shows the window and enters the native event loop. This blocks until the user closes the window or `jenview_stop` is called.
-
-### 6. Call JavaScript from C (Runtime)
-
-```c
-void jenview_call(const char *fn_name, const char *arg);
-void jenview_eval(const char *script);
-```
-
-* `jenview_call`: invokes `window[fn_name](arg)` in JavaScript. Both `fn_name` and `arg` are safely escaped.
-* `jenview_eval`: executes raw JavaScript code directly in the webview.
-
-### 7. Stop the Event Loop
-
-```c
-void jenview_stop(void);
-```
-
-Exits the event loop cleanly. Typically called from a C callback triggered by the UI (e.g. a quit button).
-
-### 8. Destroy and Clean Up
-
-```c
-void jenview_destroy(void);
-```
-
-Closes the window if still open and frees all internal resources, bound assets, and callbacks. Always call this after `jenview_run` returns.
-
-<br>
-<br>
-
-## **Minimal Example**
+### `source/main.c`
 
 ```c
 #include "../jenview/include/jenview.h"
@@ -201,6 +127,14 @@ static void on_greet(const char *arg, void *user_data)
         jenview_call("show_reply", reply);
 }
 
+static void on_quit(const char *arg, void *user_data)
+{
+        (void)arg;
+        (void)user_data;
+
+        jenview_stop();
+}
+
 int main(void)
 {
         if (!jenview_init("My App", 800, 600))
@@ -210,6 +144,7 @@ int main(void)
 
         jenview_bindfile("source/ui/index.html", "/", NULL);
         jenview_bindcallback("greet", on_greet, NULL);
+        jenview_bindcallback("quit", on_quit, NULL);
 
         jenview_run();
         jenview_destroy();
@@ -217,3 +152,165 @@ int main(void)
         return 0;
 }
 ```
+
+### `source/ui/index.html`
+
+```html
+<!doctype html>
+<html>
+<head>
+        <meta charset="utf-8">
+        <title>My App</title>
+</head>
+<body>
+        <h1 id="output">Waiting for C...</h1>
+        <input id="name" type="text" value="World">
+        <button id="greet-btn" type="button">Greet</button>
+        <button id="quit-btn" type="button">Quit</button>
+
+        <script>
+                window.show_reply = function(message) {
+                        document.getElementById("output").textContent = message;
+                };
+
+                document.getElementById("greet-btn").addEventListener("click", function() {
+                        const name = document.getElementById("name").value;
+                        window.jenview_call("greet", name);
+                });
+
+                document.getElementById("quit-btn").addEventListener("click", function() {
+                        window.jenview_call("quit");
+                });
+        </script>
+</body>
+</html>
+```
+
+---
+
+## C API Reference
+
+### Summary
+
+| Function | Purpose |
+| :--- | :--- |
+| `jenview_init(title, width, height)` | Initialize global state and create the native window and webview |
+| `jenview_bindfile(file_path, route, mime_type)` | Load a local file into memory and bind it to an `app://localhost` route |
+| `jenview_bindcallback(name, fn, user_data)` | Register a C callback callable from JavaScript |
+| `jenview_navigate(url)` | Navigate the webview to a specific URL |
+| `jenview_set_title(title)` | Update the window title |
+| `jenview_set_size(width, height)` | Resize the window |
+| `jenview_run()` | Show the window and run the native event loop (blocking) |
+| `jenview_call(fn_name, arg)` | Call `window[fn_name](arg)` in JavaScript with automatic escaping |
+| `jenview_eval(script)` | Execute raw JavaScript code in the webview |
+| `jenview_stop()` | Exit the event loop cleanly |
+| `jenview_destroy()` | Close the window and free all internal resources |
+
+### Lifecycle
+
+```c
+bool jenview_init(const char *title, int width, int height);
+void jenview_run(void);
+void jenview_stop(void);
+void jenview_destroy(void);
+```
+
+- **`jenview_init`** creates the native window and webview. `title` defaults to `"jenview"` if `NULL` or empty; `width` and `height` must be greater than `0`. Returns `false` on invalid arguments, double initialization, or OS initialization failure.
+- **`jenview_run`** shows the window and blocks until the window is closed or `jenview_stop` is called. If `jenview_navigate` has not been called beforehand, it automatically loads `app://localhost/` (or the first bound route if `"/"` is not bound).
+- **`jenview_stop`** exits the running event loop cleanly (typically invoked from inside a C callback).
+- **`jenview_destroy`** tears down the window and frees all bound assets and callbacks. Always call this after `jenview_run` returns.
+
+### Assets
+
+```c
+bool jenview_bindfile(const char *file_path, const char *route, const char *mime_type);
+```
+
+Loads a file from disk into memory (up to 64 MiB per file) and maps it to `app://localhost<route>`.
+
+- **`file_path`** — Path to the file on disk.
+- **`route`** — URL path (e.g. `"/"`, `"/style.css"`, `"/js/app.js"`). A leading `/` is prepended automatically if omitted. Binding an existing route replaces its contents.
+- **`mime_type`** — Optional MIME override. Pass `NULL` to auto-detect from the extension (`.html`, `.htm`, `.css`, `.js`, `.mjs`, `.json`, `.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.ico`, `.wasm`, `.woff`, `.woff2`, `.ttf`, `.xml`, `.txt`; falls back to `application/octet-stream`).
+- Returns `true` on success, `false` if the file cannot be read or arguments are invalid.
+
+### JS / C Bridge
+
+```c
+typedef void (*jenview_callback_fn)(const char *arg, void *user_data);
+
+bool jenview_bindcallback(const char *name, jenview_callback_fn fn, void *user_data);
+void jenview_call(const char *fn_name, const char *arg);
+void jenview_eval(const char *script);
+```
+
+- **`jenview_bindcallback`** registers a C function under `name`. The name cannot be empty or contain `\n` or `\r`. Re-binding an existing name replaces its callback and `user_data`.
+- **`jenview_call`** invokes `window[fn_name](arg)` in JavaScript. Both `fn_name` and `arg` are safely escaped; passing `NULL` for `arg` sends an empty string `""`.
+- **`jenview_eval`** executes arbitrary raw JavaScript directly inside the webview.
+
+### Window & Navigation
+
+```c
+void jenview_navigate(const char *url);
+void jenview_set_title(const char *title);
+void jenview_set_size(int width, int height);
+```
+
+- **`jenview_navigate`** loads a URL (such as `app://localhost/page.html`, `https://...`, or `data:text/html,...`).
+- **`jenview_set_title`** changes the window title (ignored if `NULL` or empty).
+- **`jenview_set_size`** resizes the window (`width` and `height` must be greater than `0`).
+
+These functions can be called either before `jenview_run` or at runtime from inside a C callback.
+
+---
+
+## Frontend Integration (HTML, CSS, JS)
+
+jenview renders standard HTML, CSS, and JavaScript inside the native system webview. Only a few jenview-specific conventions apply:
+
+### Referencing Bound Assets
+
+All files bound with `jenview_bindfile` are served from the `app://localhost` origin. Reference them with root-relative paths in your HTML, CSS, and JS:
+
+```html
+<link rel="stylesheet" href="/style.css">
+<img src="/logo.svg" alt="Logo">
+<script type="module" src="/js/main.js"></script>
+```
+
+- Every file requested by the page must be bound with `jenview_bindfile`; unbound routes return a `404` error.
+- The `app://` scheme is registered as secure and CORS-enabled, so ES modules (`<script type="module">`) and `fetch("/data.json")` work out of the box.
+- Query strings and fragments (e.g. `/data.json?v=1`) are stripped when matching bound routes.
+
+### Calling C from JavaScript
+
+jenview automatically injects `window.jenview_call` before any page script executes:
+
+```js
+window.jenview_call("callback_name", "optional string argument");
+```
+
+- The second argument is optional and is always converted to a string (`""` if omitted, `null`, or `undefined`).
+- Calls are asynchronous and one-way (no return value). To send a response back, call `jenview_call` from C.
+- Calling an unbound name is safely ignored.
+
+### Receiving Calls from C
+
+`jenview_call("fn_name", arg)` looks up `window["fn_name"]` and invokes it only if it is a function.
+
+- Always attach receiver functions explicitly to `window`:
+
+  ```js
+  window.on_update = function(payload) {
+          const data = JSON.parse(payload);
+          // update UI
+  };
+  ```
+
+- This is especially important inside `<script type="module">` or when using `const`/`let`, where top-level declarations are not added to `window`.
+- Arguments passed between C and JS are always strings. Use `JSON.stringify` / `JSON.parse` when exchanging structured objects.
+
+---
+
+## License
+
+This project is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE) for details.
