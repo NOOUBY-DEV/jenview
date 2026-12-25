@@ -6,6 +6,13 @@
 
 A minimal webview library for pure-C developers.
 
+
+<img width="1318" height="983" alt="jenview-celebration" src="https://github.com/user-attachments/assets/c9e65472-41bd-486b-9f3e-5df9f6a63027" />
+
+
+---
+
+
 **jenview** lets you build native desktop applications using C11 for the backend and standard HTML, CSS, and JavaScript for the UI. It is designed around a direct clone-and-build workflow with a small, self-contained C API and no external framework overhead.
 
 > **AI Disclaimer**
