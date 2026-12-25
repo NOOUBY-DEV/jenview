@@ -10,13 +10,39 @@
 static const char *BRIDGE_HANDLER_NAME = "jenview";
 static const char *BRIDGE_SIGNAL_NAME = "script-message-received::jenview";
 static const char *BRIDGE_INIT_SCRIPT =
-        "window.jenview_send = function(msg) {"
-        "    window.webkit.messageHandlers.jenview.postMessage(String(msg));"
-        "};"
-        "window.jenview_call = function(name, arg) {"
-        "    var payload = (arg === undefined || arg === null) ? '' : String(arg);"
-        "    window.jenview_send(String(name) + '\\n' + payload);"
-        "};";
+        "(function() {"
+        "    var next_id = 1;"
+        "    var pending = Object.create(null);"
+        "    window.jenview_send = function(msg) {"
+        "        window.webkit.messageHandlers.jenview.postMessage(String(msg));"
+        "    };"
+        "    window.jenview_call = function(name, arg) {"
+        "        var payload = (arg === undefined || arg === null) ? '' : String(arg);"
+        "        window.jenview_send(String(name) + '\\n' + payload);"
+        "    };"
+        "    window.jenview_invoke = function(name, arg) {"
+        "        var fn_name = (name === undefined || name === null) ? '' : String(name);"
+        "        if (!fn_name || fn_name.indexOf('\\n') !== -1 || fn_name.indexOf('\\r') !== -1) {"
+        "            return Promise.reject(new Error('Invalid invoke handler name'));"
+        "        }"
+        "        var payload = (arg === undefined || arg === null) ? '' : String(arg);"
+        "        var id = String(next_id++);"
+        "        return new Promise(function(resolve, reject) {"
+        "            pending[id] = { resolve: resolve, reject: reject };"
+        "            window.jenview_send('\\r' + id + '\\n' + fn_name + '\\n' + payload);"
+        "        });"
+        "    };"
+        "    window.__jenview_reply = function(id, ok, payload) {"
+        "        var entry = pending[id];"
+        "        if (!entry) return;"
+        "        delete pending[id];"
+        "        if (ok) {"
+        "            entry.resolve(payload);"
+        "        } else {"
+        "            entry.reject(new Error(payload));"
+        "        }"
+        "    };"
+        "})();";
 
 
 

@@ -112,6 +112,7 @@ TEST_BINS := \
 	$(BUILD_DIR)/bindmem-test$(EXE_EXT) \
 	$(BUILD_DIR)/baked-test$(EXE_EXT) \
 	$(BUILD_DIR)/bridge-test$(EXE_EXT) \
+	$(BUILD_DIR)/invoke-test$(EXE_EXT) \
 	$(BUILD_DIR)/dispatch-test$(EXE_EXT) \
 	$(BUILD_DIR)/hooks-test$(EXE_EXT) \
 	$(BUILD_DIR)/controls-test$(EXE_EXT) \
@@ -131,6 +132,7 @@ DEPS := $(CORE_OBJS:.o=.d) $(OS_OBJ:.o=.d) $(USER_OBJS:.o=.d)
 	bindmem-test run-bindmem-test \
 	baked-test run-baked-test \
 	bridge-test run-bridge-test \
+	invoke-test run-invoke-test \
 	dispatch-test run-dispatch-test \
 	hooks-test run-hooks-test \
 	controls-test run-controls-test \
@@ -169,6 +171,7 @@ test:
 	@echo "[test] bindmem-test" && ./$(BUILD_DIR)/bindmem-test$(EXE_EXT)
 	@echo "[test] baked-test" && ./$(BUILD_DIR)/baked-test$(EXE_EXT) --self-test
 	@echo "[test] bridge-test" && ./$(BUILD_DIR)/bridge-test$(EXE_EXT)
+	@echo "[test] invoke-test" && ./$(BUILD_DIR)/invoke-test$(EXE_EXT)
 	@echo "[test] dispatch-test" && ./$(BUILD_DIR)/dispatch-test$(EXE_EXT)
 	@echo "[test] hooks-test" && ./$(BUILD_DIR)/hooks-test$(EXE_EXT)
 	@echo "[test] controls-test" && ./$(BUILD_DIR)/controls-test$(EXE_EXT)
@@ -243,6 +246,10 @@ run-baked-test: baked-test
 bridge-test: $(BUILD_DIR)/bridge-test$(EXE_EXT)
 run-bridge-test: bridge-test
 	./$(BUILD_DIR)/bridge-test$(EXE_EXT)
+
+invoke-test: $(BUILD_DIR)/invoke-test$(EXE_EXT)
+run-invoke-test: invoke-test
+	./$(BUILD_DIR)/invoke-test$(EXE_EXT)
 
 dispatch-test: $(BUILD_DIR)/dispatch-test$(EXE_EXT)
 run-dispatch-test: dispatch-test
@@ -338,6 +345,11 @@ $(BUILD_DIR)/baked-test$(EXE_EXT): testing/baked-test/baked-test.c $(ASSETS_O) $
 
 
 $(BUILD_DIR)/bridge-test$(EXE_EXT): testing/bridge-test/bridge-test.c $(CORE_OBJS) $(OS_OBJ)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $< $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
+
+
+$(BUILD_DIR)/invoke-test$(EXE_EXT): testing/invoke-test/invoke-test.c $(CORE_OBJS) $(OS_OBJ)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $< $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
 

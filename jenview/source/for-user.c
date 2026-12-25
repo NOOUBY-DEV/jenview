@@ -59,6 +59,39 @@ bool jenview_bindcallback(const char *name, jenview_callback_fn fn, void *user_d
 }
 
 
+bool jenview_bindinvoke(const char *name, jenview_invoke_fn fn, void *user_data)
+{
+        if (!name || name[0] == '\0' || !fn)
+        {
+                return false;
+        }
+
+        return jenview_bridge_bind_invoke(&g_app, name, fn, user_data);
+}
+
+
+void jenview_resolve(const char *req_id, const char *result)
+{
+        if (!req_id || req_id[0] == '\0')
+        {
+                return;
+        }
+
+        jenview_bridge_reply(&g_app, req_id, true, result);
+}
+
+
+void jenview_reject(const char *req_id, const char *error)
+{
+        if (!req_id || req_id[0] == '\0')
+        {
+                return;
+        }
+
+        jenview_bridge_reply(&g_app, req_id, false, error);
+}
+
+
 void jenview_eval(const char *script)
 {
         if (!script || script[0] == '\0')

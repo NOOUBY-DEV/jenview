@@ -25,6 +25,14 @@ typedef struct jenview_callback
 } jenview_callback;
 
 
+typedef struct jenview_invoke
+{
+        char *name;
+        jenview_invoke_fn fn;
+        void *user_data;
+} jenview_invoke;
+
+
 typedef struct jenview_app
 {
         jenview_os_state *os;
@@ -34,6 +42,9 @@ typedef struct jenview_app
         jenview_callback *callbacks;
         size_t callback_count;
         size_t callback_capacity;
+        jenview_invoke *invokes;
+        size_t invoke_count;
+        size_t invoke_capacity;
         jenview_ready_fn on_ready_fn;
         void *on_ready_user_data;
         jenview_close_fn on_close_fn;
@@ -94,6 +105,13 @@ bool jenview_bridge_bind_callback(
         jenview_callback_fn fn,
         void *user_data
 );
+bool jenview_bridge_bind_invoke(
+        jenview_app *app,
+        const char *name,
+        jenview_invoke_fn fn,
+        void *user_data
+);
+void jenview_bridge_reply(jenview_app *app, const char *req_id, bool ok, const char *payload);
 void jenview_bridge_dispatch(const char *message, void *user_data);
 void jenview_bridge_eval(jenview_app *app, const char *script);
 void jenview_bridge_call(jenview_app *app, const char *fn_name, const char *arg);

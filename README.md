@@ -32,7 +32,7 @@ A minimal webview library for pure-C developers.
 
 - **Pure C11 API** — Clean, self-contained C11 API in a single public header (`jenview.h`), zero third-party runtime dependencies beyond the system webview.
 - **In-Memory Asset Serving & Compile-Time Baking** — Bind local files (`jenview_bindfile`) or bake `source/ui/` directly into your final executable using only `jenview.h` for single-binary apps with zero external files.
-- **Bidirectional JS/C Bridge** — Call C functions from JavaScript via `window.jenview_call(...)` and invoke JavaScript functions from C with safe string escaping.
+- **Bidirectional JS/C Bridge** — Call C one-way (`window.jenview_call`), await Promise-based replies (`window.jenview_invoke`), and invoke JavaScript functions from C with safe string escaping.
 - **Zero-Ceremony Workflow** — Clone the repository, run `make init`, write C in `source/`, and build directly into a native binary.
 
 ---
@@ -254,7 +254,10 @@ The resulting `build/app` binary can be copied anywhere (e.g. `~/Documents`) and
 | `jenview_init(title, width, height)` | Initialize global state and create the native window and webview |
 | `jenview_bindfile(file_path, route, mime_type)` | Load a local file into memory and bind it to an `app://localhost` route |
 | `jenview_bindmem(data, size, route, mime_type)` | Copy an in-memory buffer and bind it to an `app://localhost` route |
-| `jenview_bindcallback(name, fn, user_data)` | Register a C callback callable from JavaScript |
+| `jenview_bindcallback(name, fn, user_data)` | Register a one-way C callback callable from JavaScript |
+| `jenview_bindinvoke(name, fn, user_data)` | Register a Promise-based request/response C handler |
+| `jenview_resolve(req_id, result)` | Resolve a pending `window.jenview_invoke` Promise |
+| `jenview_reject(req_id, error)` | Reject a pending `window.jenview_invoke` Promise |
 | `jenview_navigate(url)` | Navigate the webview to a specific URL |
 | `jenview_set_title(title)` | Update the window title |
 | `jenview_set_size(width, height)` | Resize the window |
@@ -319,13 +322,18 @@ Bind static or embedded assets (up to 64 MiB each) to `app://localhost<route>`:
 
 ```c
 typedef void (*jenview_callback_fn)(const char *arg, void *user_data);
+typedef void (*jenview_invoke_fn)(const char *req_id, const char *arg, void *user_data);
 
 bool jenview_bindcallback(const char *name, jenview_callback_fn fn, void *user_data);
+bool jenview_bindinvoke(const char *name, jenview_invoke_fn fn, void *user_data);
+void jenview_resolve(const char *req_id, const char *result);
+void jenview_reject(const char *req_id, const char *error);
 void jenview_call(const char *fn_name, const char *arg);
 void jenview_eval(const char *script);
 ```
 
-- **`jenview_bindcallback`** registers a C function under `name`. The name cannot be empty or contain `\n` or `\r`. Re-binding an existing name replaces its callback and `user_data`.
+- **`jenview_bindcallback`** registers a one-way C function under `name` (invoked by `window.jenview_call`). The name cannot be empty or contain `\n` or `\r`. Re-binding an existing name replaces its callback and `user_data`.
+- **`jenview_bindinvoke`** registers a request/response C handler under `name` (invoked by `await window.jenview_invoke(...)`). The handler receives a `req_id` and completes the JavaScript `Promise` by calling **`jenview_resolve(req_id, result)`** or **`jenview_reject(req_id, error)`** — either immediately inside the handler or later on the main thread via `jenview_dispatch` (copy `req_id` if handing off to a worker thread).
 - **`jenview_call`** invokes `window[fn_name](arg)` in JavaScript. Both `fn_name` and `arg` are safely escaped; passing `NULL` for `arg` sends an empty string `""`.
 - **`jenview_eval`** executes arbitrary raw JavaScript directly inside the webview.
 
@@ -379,15 +387,24 @@ All files bound with `jenview_bindfile` are served from the `app://localhost` or
 
 ### Calling C from JavaScript
 
-jenview automatically injects `window.jenview_call` before any page script executes:
+jenview automatically injects `window.jenview_call` and `window.jenview_invoke` before any page script executes:
 
 ```js
+// One-way fire-and-forget call (bound with jenview_bindcallback)
 window.jenview_call("callback_name", "optional string argument");
+
+// Async request/response call returning a Promise<string> (bound with jenview_bindinvoke)
+try {
+        const reply = await window.jenview_invoke("read_config", "theme");
+        console.log(reply);
+} catch (err) {
+        console.error(err.message);
+}
 ```
 
 - The second argument is optional and is always converted to a string (`""` if omitted, `null`, or `undefined`).
-- Calls are asynchronous and one-way (no return value). To send a response back, call `jenview_call` from C.
-- Calling an unbound name is safely ignored.
+- `window.jenview_call` is one-way (no return value); calling an unbound name is safely ignored.
+- `window.jenview_invoke` resolves with the string passed to `jenview_resolve` or rejects with an `Error` containing the message passed to `jenview_reject` (or rejects automatically if the handler name is unknown).
 
 ### Receiving Calls from C
 
