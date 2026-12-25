@@ -9,6 +9,8 @@
 
 typedef void (*jenview_callback_fn)(const char *arg, void *user_data);
 typedef void (*jenview_dispatch_fn)(void *user_data);
+typedef void (*jenview_ready_fn)(void *user_data);
+typedef bool (*jenview_close_fn)(void *user_data);
 
 
 
@@ -27,9 +29,13 @@ void jenview_run(void);
 void jenview_stop(void);
 bool jenview_dispatch(jenview_dispatch_fn fn, void *user_data);
 
+void jenview_on_ready(jenview_ready_fn fn, void *user_data);
+void jenview_on_close(jenview_close_fn fn, void *user_data);
+
 void jenview_navigate(const char *url);
 void jenview_set_title(const char *title);
 void jenview_set_size(int width, int height);
+void jenview_set_devtools(bool enabled);
 
 
 

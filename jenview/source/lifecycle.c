@@ -3,6 +3,36 @@
 
 
 
+static void on_os_ready(void *user_data)
+{
+        jenview_app *app = (jenview_app *)user_data;
+        if (!app || !app->is_initialized || !app->on_ready_fn)
+        {
+                return;
+        }
+
+        jenview_ready_fn fn = app->on_ready_fn;
+        void *cb_user_data = app->on_ready_user_data;
+        fn(cb_user_data);
+}
+
+
+static bool on_os_close(void *user_data)
+{
+        jenview_app *app = (jenview_app *)user_data;
+        if (!app || !app->is_initialized || !app->on_close_fn)
+        {
+                return true;
+        }
+
+        jenview_close_fn fn = app->on_close_fn;
+        void *cb_user_data = app->on_close_user_data;
+        return fn(cb_user_data);
+}
+
+
+
+
 bool jenview_lifecycle_init(jenview_app *app, const char *title, int width, int height)
 {
         static const char *DEFAULT_TITLE = "jenview";
@@ -23,6 +53,8 @@ bool jenview_lifecycle_init(jenview_app *app, const char *title, int width, int 
                 .uri_scheme = URI_SCHEME,
                 .asset_cb = jenview_assets_resolve,
                 .message_cb = jenview_bridge_dispatch,
+                .ready_cb = on_os_ready,
+                .close_cb = on_os_close,
                 .user_data = app
         };
 
@@ -33,6 +65,10 @@ bool jenview_lifecycle_init(jenview_app *app, const char *title, int width, int 
         }
 
         app->os = os;
+        app->on_ready_fn = NULL;
+        app->on_ready_user_data = NULL;
+        app->on_close_fn = NULL;
+        app->on_close_user_data = NULL;
         app->is_initialized = true;
         app->is_running = false;
         app->has_navigated = false;
@@ -60,6 +96,10 @@ void jenview_lifecycle_destroy(jenview_app *app)
         jenview_bridge_destroy(app);
         jenview_assets_destroy(app);
 
+        app->on_ready_fn = NULL;
+        app->on_ready_user_data = NULL;
+        app->on_close_fn = NULL;
+        app->on_close_user_data = NULL;
         app->is_initialized = false;
         app->has_navigated = false;
 }
@@ -123,6 +163,30 @@ bool jenview_lifecycle_dispatch(jenview_app *app, jenview_dispatch_fn fn, void *
 }
 
 
+void jenview_lifecycle_on_ready(jenview_app *app, jenview_ready_fn fn, void *user_data)
+{
+        if (!app || !app->is_initialized)
+        {
+                return;
+        }
+
+        app->on_ready_fn = fn;
+        app->on_ready_user_data = fn ? user_data : NULL;
+}
+
+
+void jenview_lifecycle_on_close(jenview_app *app, jenview_close_fn fn, void *user_data)
+{
+        if (!app || !app->is_initialized)
+        {
+                return;
+        }
+
+        app->on_close_fn = fn;
+        app->on_close_user_data = fn ? user_data : NULL;
+}
+
+
 void jenview_lifecycle_navigate(jenview_app *app, const char *url)
 {
         if (!app || !app->is_initialized || !url)
@@ -154,4 +218,15 @@ void jenview_lifecycle_set_size(jenview_app *app, int width, int height)
         }
 
         jenview_os_set_size(app->os, width, height);
+}
+
+
+void jenview_lifecycle_set_devtools(jenview_app *app, bool enabled)
+{
+        if (!app || !app->is_initialized)
+        {
+                return;
+        }
+
+        jenview_os_set_devtools(app->os, enabled);
 }

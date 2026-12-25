@@ -104,6 +104,18 @@ bool jenview_dispatch(jenview_dispatch_fn fn, void *user_data)
 }
 
 
+void jenview_on_ready(jenview_ready_fn fn, void *user_data)
+{
+        jenview_lifecycle_on_ready(&g_app, fn, user_data);
+}
+
+
+void jenview_on_close(jenview_close_fn fn, void *user_data)
+{
+        jenview_lifecycle_on_close(&g_app, fn, user_data);
+}
+
+
 void jenview_navigate(const char *url)
 {
         if (!url || url[0] == '\0')
@@ -134,4 +146,10 @@ void jenview_set_size(int width, int height)
         }
 
         jenview_lifecycle_set_size(&g_app, width, height);
+}
+
+
+void jenview_set_devtools(bool enabled)
+{
+        jenview_lifecycle_set_devtools(&g_app, enabled);
 }

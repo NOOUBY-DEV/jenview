@@ -30,7 +30,7 @@ A minimal webview library for pure-C developers.
 
 ## Features
 
-- **Pure C11 API** — 13 functions in a single public header (`jenview.h`), zero third-party runtime dependencies beyond the system webview.
+- **Pure C11 API** — 16 functions in a single public header (`jenview.h`), zero third-party runtime dependencies beyond the system webview.
 - **In-Memory Asset Serving & Compile-Time Baking** — Bind local files (`jenview_bindfile`) or bake `source/ui/` directly into your final executable using only `jenview.h` for single-binary apps with zero external files.
 - **Bidirectional JS/C Bridge** — Call C functions from JavaScript via `window.jenview_call(...)` and invoke JavaScript functions from C with safe string escaping.
 - **Zero-Ceremony Workflow** — Clone the repository, run `make init`, write C in `source/`, and build directly into a native binary.
@@ -257,6 +257,9 @@ The resulting `build/app` binary can be copied anywhere (e.g. `~/Documents`) and
 | `jenview_navigate(url)` | Navigate the webview to a specific URL |
 | `jenview_set_title(title)` | Update the window title |
 | `jenview_set_size(width, height)` | Resize the window |
+| `jenview_set_devtools(enabled)` | Enable or disable the Web Inspector / DevTools |
+| `jenview_on_ready(fn, user_data)` | Register a callback invoked when page load finishes |
+| `jenview_on_close(fn, user_data)` | Intercept window close requests (return `false` to cancel) |
 | `jenview_run()` | Show the window and run the native event loop (blocking) |
 | `jenview_dispatch(fn, user_data)` | Schedule a callback to run safely on the main UI thread (thread-safe) |
 | `jenview_call(fn_name, arg)` | Call `window[fn_name](arg)` in JavaScript with automatic escaping |
@@ -268,18 +271,24 @@ The resulting `build/app` binary can be copied anywhere (e.g. `~/Documents`) and
 
 ```c
 typedef void (*jenview_dispatch_fn)(void *user_data);
+typedef void (*jenview_ready_fn)(void *user_data);
+typedef bool (*jenview_close_fn)(void *user_data);
 
 bool jenview_init(const char *title, int width, int height);
 void jenview_run(void);
 void jenview_stop(void);
 bool jenview_dispatch(jenview_dispatch_fn fn, void *user_data);
+void jenview_on_ready(jenview_ready_fn fn, void *user_data);
+void jenview_on_close(jenview_close_fn fn, void *user_data);
 void jenview_destroy(void);
 ```
 
 - **`jenview_init`** creates the native window and webview. `title` defaults to `"jenview"` if `NULL` or empty; `width` and `height` must be greater than `0`. Returns `false` on invalid arguments, double initialization, or OS initialization failure.
 - **`jenview_run`** shows the window and blocks until the window is closed or `jenview_stop` is called. If `jenview_navigate` has not been called beforehand, it automatically loads `app://localhost/` (or the first bound route if `"/"` is not bound).
 - **`jenview_stop`** exits the running event loop cleanly (typically invoked from inside a C callback or dispatched function).
-- **`jenview_dispatch`** safely schedules `fn(user_data)` to execute asynchronously on the main UI thread. All other UI and webview functions (`jenview_call`, `jenview_eval`, `jenview_set_title`, `jenview_set_size`, `jenview_navigate`, `jenview_stop`) must be called on the main thread; call `jenview_dispatch` from worker threads to marshal UI work back onto it. Returns `false` if `fn` is `NULL`, jenview is not initialized, the window has already closed, or allocation fails (in which case `fn` will not run). Stop/join worker threads before calling `jenview_destroy`.
+- **`jenview_dispatch`** safely schedules `fn(user_data)` to execute asynchronously on the main UI thread. All other UI and webview functions (`jenview_call`, `jenview_eval`, `jenview_set_title`, `jenview_set_size`, `jenview_set_devtools`, `jenview_navigate`, `jenview_stop`) must be called on the main thread; call `jenview_dispatch` from worker threads to marshal UI work back onto it. Returns `false` if `fn` is `NULL`, jenview is not initialized, the window has already closed, or allocation fails (in which case `fn` will not run). Stop/join worker threads before calling `jenview_destroy`.
+- **`jenview_on_ready`** registers a callback invoked whenever a top-level page finishes loading — ideal for pushing initial state via `jenview_call` once the DOM and scripts are ready. Pass `NULL` to clear.
+- **`jenview_on_close`** registers a callback invoked when the user tries to close the window. Return `true` to allow closing or `false` to cancel (e.g. to prompt about unsaved work). Pass `NULL` to clear.
 - **`jenview_destroy`** tears down the window and frees all bound assets and callbacks. Any queued dispatch tasks that have not yet run are discarded without executing. Always call this after `jenview_run` returns.
 
 ### Assets
@@ -317,11 +326,13 @@ void jenview_eval(const char *script);
 void jenview_navigate(const char *url);
 void jenview_set_title(const char *title);
 void jenview_set_size(int width, int height);
+void jenview_set_devtools(bool enabled);
 ```
 
 - **`jenview_navigate`** loads a URL (such as `app://localhost/page.html`, `https://...`, or `data:text/html,...`).
 - **`jenview_set_title`** changes the window title (ignored if `NULL` or empty).
 - **`jenview_set_size`** resizes the window (`width` and `height` must be greater than `0`).
+- **`jenview_set_devtools`** enables or disables the built-in Web Inspector / DevTools (disabled by default). When enabled, right-clicking the page exposes "Inspect Element"; setting `false` also closes an open inspector.
 
 These functions can be called either before `jenview_run` or at runtime from inside a C callback.
 

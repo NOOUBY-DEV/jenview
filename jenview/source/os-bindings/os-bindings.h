@@ -21,6 +21,8 @@ typedef struct jenview_os_asset
 typedef bool (*jenview_os_asset_fn)(const char *uri, jenview_os_asset *out_asset, void *user_data);
 typedef void (*jenview_os_message_fn)(const char *message, void *user_data);
 typedef void (*jenview_os_dispatch_fn)(void *user_data);
+typedef void (*jenview_os_ready_fn)(void *user_data);
+typedef bool (*jenview_os_close_fn)(void *user_data);
 
 
 typedef struct jenview_os_config
@@ -31,6 +33,8 @@ typedef struct jenview_os_config
         const char *uri_scheme;
         jenview_os_asset_fn asset_cb;
         jenview_os_message_fn message_cb;
+        jenview_os_ready_fn ready_cb;
+        jenview_os_close_fn close_cb;
         void *user_data;
 } jenview_os_config;
 
@@ -49,6 +53,7 @@ void jenview_os_eval_js(jenview_os_state *os, const char *script);
 
 void jenview_os_set_title(jenview_os_state *os, const char *title);
 void jenview_os_set_size(jenview_os_state *os, int width, int height);
+void jenview_os_set_devtools(jenview_os_state *os, bool enabled);
 
 
 

@@ -34,6 +34,10 @@ typedef struct jenview_app
         jenview_callback *callbacks;
         size_t callback_count;
         size_t callback_capacity;
+        jenview_ready_fn on_ready_fn;
+        void *on_ready_user_data;
+        jenview_close_fn on_close_fn;
+        void *on_close_user_data;
         bool is_initialized;
         bool is_running;
         bool has_navigated;
@@ -49,9 +53,13 @@ void jenview_lifecycle_run(jenview_app *app);
 void jenview_lifecycle_stop(jenview_app *app);
 bool jenview_lifecycle_dispatch(jenview_app *app, jenview_dispatch_fn fn, void *user_data);
 
+void jenview_lifecycle_on_ready(jenview_app *app, jenview_ready_fn fn, void *user_data);
+void jenview_lifecycle_on_close(jenview_app *app, jenview_close_fn fn, void *user_data);
+
 void jenview_lifecycle_navigate(jenview_app *app, const char *url);
 void jenview_lifecycle_set_title(jenview_app *app, const char *title);
 void jenview_lifecycle_set_size(jenview_app *app, int width, int height);
+void jenview_lifecycle_set_devtools(jenview_app *app, bool enabled);
 
 
 bool jenview_assets_bind_file(

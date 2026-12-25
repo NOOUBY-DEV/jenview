@@ -46,6 +46,8 @@ struct jenview_os_state
         jenview_dispatch_gate *dispatch_gate;
         jenview_os_asset_fn asset_cb;
         jenview_os_message_fn message_cb;
+        jenview_os_ready_fn ready_cb;
+        jenview_os_close_fn close_cb;
         void *user_data;
         bool is_running;
 };
@@ -112,6 +114,34 @@ static void on_dispatch_destroy(gpointer user_data)
 
         dispatch_gate_unref(task->gate);
         jenview_sys_free(task);
+}
+
+
+static gboolean on_window_delete(GtkWidget *widget, GdkEvent *event, gpointer user_data)
+{
+        (void)widget;
+        (void)event;
+        jenview_os_state *os = (jenview_os_state *)user_data;
+
+        if (os->close_cb)
+        {
+                bool allow_close = os->close_cb(os->user_data);
+                return allow_close ? FALSE : TRUE;
+        }
+
+        return FALSE;
+}
+
+
+static void on_load_changed(WebKitWebView *webview, WebKitLoadEvent event, gpointer user_data)
+{
+        (void)webview;
+        jenview_os_state *os = (jenview_os_state *)user_data;
+
+        if (event == WEBKIT_LOAD_FINISHED && os->ready_cb)
+        {
+                os->ready_cb(os->user_data);
+        }
 }
 
 
@@ -227,6 +257,8 @@ jenview_os_state *jenview_os_create(const jenview_os_config *config)
 
         os->asset_cb = config->asset_cb;
         os->message_cb = config->message_cb;
+        os->ready_cb = config->ready_cb;
+        os->close_cb = config->close_cb;
         os->user_data = config->user_data;
 
 
@@ -304,6 +336,13 @@ jenview_os_state *jenview_os_create(const jenview_os_config *config)
 
         g_signal_connect(
                 os->window,
+                "delete-event",
+                G_CALLBACK(on_window_delete),
+                os
+        );
+
+        g_signal_connect(
+                os->window,
                 "destroy",
                 G_CALLBACK(on_window_destroy),
                 os
@@ -315,6 +354,13 @@ jenview_os_state *jenview_os_create(const jenview_os_config *config)
                 "user-content-manager", os->content_manager,
                 NULL
         ));
+
+        g_signal_connect(
+                os->webview,
+                "load-changed",
+                G_CALLBACK(on_load_changed),
+                os
+        );
 
         gtk_container_add(GTK_CONTAINER(os->window), os->webview);
 
@@ -331,6 +377,8 @@ void jenview_os_destroy(jenview_os_state *os)
 
         os->asset_cb = NULL;
         os->message_cb = NULL;
+        os->ready_cb = NULL;
+        os->close_cb = NULL;
         dispatch_gate_close(os->dispatch_gate);
 
         if (os->is_running)
@@ -348,6 +396,11 @@ void jenview_os_destroy(jenview_os_state *os)
                 );
                 g_object_unref(os->content_manager);
                 os->content_manager = NULL;
+        }
+
+        if (os->webview)
+        {
+                g_signal_handlers_disconnect_by_data(os->webview, os);
         }
 
         if (os->window)
@@ -497,4 +550,30 @@ void jenview_os_set_size(jenview_os_state *os, int width, int height)
 
         gtk_window_set_default_size(GTK_WINDOW(os->window), width, height);
         gtk_window_resize(GTK_WINDOW(os->window), width, height);
+}
+
+
+void jenview_os_set_devtools(jenview_os_state *os, bool enabled)
+{
+        if (!os || !os->webview)
+        {
+                return;
+        }
+
+        WebKitSettings *settings = webkit_web_view_get_settings(WEBKIT_WEB_VIEW(os->webview));
+        if (!settings)
+        {
+                return;
+        }
+
+        if (!enabled)
+        {
+                WebKitWebInspector *inspector = webkit_web_view_get_inspector(WEBKIT_WEB_VIEW(os->webview));
+                if (inspector)
+                {
+                        webkit_web_inspector_close(inspector);
+                }
+        }
+
+        webkit_settings_set_enable_developer_extras(settings, enabled ? TRUE : FALSE);
 }
