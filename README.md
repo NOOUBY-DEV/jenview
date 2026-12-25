@@ -7,7 +7,7 @@
 A minimal webview library for pure-C developers.
 
 
-<img width="1318" height="983" alt="jenview-celebration" src="https://github.com/user-attachments/assets/9d30f1c9-df52-4582-ad47-d20e64632241" />
+<img width="1152" height="821" alt="jenview-celebration" src="https://github.com/user-attachments/assets/6dd4c34c-f748-44e1-82b7-66990b23df2c" />
 
 
 ---
