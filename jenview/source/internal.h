@@ -1,9 +1,9 @@
 #ifndef JENVIEW_INTERNAL_H
 #define JENVIEW_INTERNAL_H
 
-#include "../include/jenview.h"
-#include "syswrap.h"
-#include "os-bindings/os-bindings.h"
+#include "../include/jenview.h" // IWYU pragma: export
+#include "syswrap.h" // IWYU pragma: export
+#include "os-bindings/os-bindings.h" // IWYU pragma: export
 
 
 

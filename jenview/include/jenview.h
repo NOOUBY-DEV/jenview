@@ -84,13 +84,13 @@ bool jenview_dialog_pick_folder(
 
 #if defined(__has_include)
 #if __has_include("../../build/generated/jenview_assets.h")
-#include "../../build/generated/jenview_assets.h"
+#include "../../build/generated/jenview_assets.h" // IWYU pragma: export
 #endif
 #if __has_include("../../build/generated/baked_test_assets.h")
-#include "../../build/generated/baked_test_assets.h"
+#include "../../build/generated/baked_test_assets.h" // IWYU pragma: export
 #endif
 #if __has_include("../../build/generated/celebration_assets.h")
-#include "../../build/generated/celebration_assets.h"
+#include "../../build/generated/celebration_assets.h" // IWYU pragma: export
 #endif
 #endif
 
