@@ -2,7 +2,7 @@
 
 ![C](https://img.shields.io/badge/C-11-blue.svg)
 ![License](https://img.shields.io/badge/License-GPLv3-lightgrey.svg)
-![Platform](https://img.shields.io/badge/Platform-Linux-informational.svg)
+![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20macOS%20%7C%20Windows-informational.svg)
 
 A minimal webview library for pure-C developers.
 
@@ -41,9 +41,9 @@ A minimal webview library for pure-C developers.
 
 | Platform | Status | Backend | Requirements |
 | :--- | :--- | :--- | :--- |
-| **Linux** | Supported | GTK3 + WebKitGTK 4.1 | `gcc`/`clang`, `make`, `pkg-config`, `webkit2gtk-4.1` |
-| **macOS** | Planned | Cocoa + WebKit | — |
-| **Windows** | Planned | Win32 | — |
+| **Linux** | Supported & Tested | GTK3 + WebKitGTK 4.1 | `gcc`/`clang`, `make`, `pkg-config`, `webkit2gtk-4.1` |
+| **Windows** | Implemented (untested on hardware) | Win32 + Edge WebView2 | `gcc`/`clang` (MinGW/MSYS2 or `zig cc`), `make`, Edge WebView2 Runtime (preinstalled on Win 10/11) |
+| **macOS** | Implemented (untested on hardware) | Cocoa + WKWebView | Xcode Command Line Tools (`clang`, `make`) |
 
 ### Installing Linux Dependencies
 

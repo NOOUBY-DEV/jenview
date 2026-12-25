@@ -63,12 +63,12 @@ OS_LDFLAGS := $(shell pkg-config --libs webkit2gtk-4.1)
 endif
 else ifeq ($(DETECTED_OS),Darwin)
 OS_SRC := jenview/source/os-bindings/macos.c
-OS_CFLAGS :=
+OS_CFLAGS := -x objective-c -fobjc-arc
 OS_LDFLAGS := -framework Cocoa -framework WebKit
 else ifeq ($(DETECTED_OS),Windows)
 OS_SRC := jenview/source/os-bindings/windows.c
-OS_CFLAGS :=
-OS_LDFLAGS := -luser32 -lole32
+OS_CFLAGS := -DUNICODE -D_UNICODE -DCOBJMACROS
+OS_LDFLAGS := -luser32 -lgdi32 -lole32 -lshell32 -lshlwapi -lwindowscodecs -ladvapi32 -luuid
 else
 ifneq ($(NEED_TOOLCHAIN),)
 $(error Unsupported platform: $(DETECTED_OS))

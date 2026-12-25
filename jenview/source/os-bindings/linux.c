@@ -1,3 +1,5 @@
+#if defined(__linux__)
+
 #include "os-bindings.h"
 #include "../syswrap.h"
 
@@ -1248,3 +1250,9 @@ bool jenview_os_dialog_pick_folder(
                 out_size
         );
 }
+
+#else
+
+typedef int jenview_linux_unused;
+
+#endif
