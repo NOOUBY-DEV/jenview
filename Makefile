@@ -191,8 +191,8 @@ test:
 
 
 init:
-	@rm -rf testing compile-flags.txt .git .gitignore
-	@mkdir -p source
+	@rm -rf testing compile_flags.txt LICENSE README.md .git .gitignore
+	@mkdir -p source/ui
 	@if [ ! -f source/main.c ]; then \
 		printf '%s\n' \
 			'#include "../jenview/include/jenview.h"' \
@@ -206,7 +206,7 @@ init:
 			'{' \
 			'        if (!jenview_init("jenview app", 800, 600))' \
 			'        {' \
-			'                fprintf(stderr, "failed to initialize jenview\n");' \
+			'                fprintf(stderr, "failed to initialize jenview: %s\n", jenview_last_error());' \
 			'                return 1;' \
 			'        }' \
 			'' \
@@ -214,7 +214,7 @@ init:
 			'                "data:text/html,<!doctype html><html>"' \
 			'                "<body style=\"font-family:sans-serif;background:#181a1f;color:#e6e8ec;padding:32px\">"' \
 			'                "<h1>jenview ready</h1>"' \
-			'                "<p>Edit source/main.c and run <code>make build-run</code>.</p>"' \
+			'                "<p>Edit source/main.c or add UI files to source/ui/ and run <code>make build-run</code>.</p>"' \
 			'                "</body></html>"' \
 			'        );' \
 			'' \
@@ -225,7 +225,7 @@ init:
 			'}' > source/main.c; \
 		echo "created source/main.c"; \
 	fi
-	@echo "initialized workspace (removed testing, compile-flags.txt, .git, .gitignore)"
+	@echo "initialized workspace (removed testing, compile_flags.txt, LICENSE, README.md, .git, .gitignore)"
 
 
 clean:

@@ -82,7 +82,7 @@ sudo pacman -S base-devel pkgconf webkit2gtk-4.1
    make init
    ```
 
-   This removes repository-only files (`testing/`, `compile-flags.txt`, `.git/`, `.gitignore`) and creates a starter `source/main.c`.
+   This removes repository-only files (`testing/`, `compile_flags.txt`, `LICENSE`, `README.md`, `.git/`, `.gitignore`) and creates `source/ui/` with a starter `source/main.c`.
 
 3. **Build and run:**
 
@@ -96,7 +96,7 @@ sudo pacman -S base-devel pkgconf webkit2gtk-4.1
 
 | Command | Description |
 | :--- | :--- |
-| `make init` | Cleans template/repo files and creates `source/main.c` |
+| `make init` | Removes template/repo files and creates `source/main.c` + `source/ui/` |
 | `make build` | Recursively compiles all `.c` files in `source/` with jenview into `build/app` |
 | `make run` | Runs the compiled binary (`build/app`) |
 | `make build-run` | Builds and runs the application |
