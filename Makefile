@@ -92,7 +92,9 @@ USER_OBJS := $(patsubst source/%.c,$(BUILD_DIR)/user/%.o,$(USER_SRCS))
 
 BAKER_BIN := $(BUILD_DIR)/tools/baker$(EXE_EXT)
 
-ifneq ($(filter test baked-test run-baked-test $(BUILD_DIR)/baked-test$(EXE_EXT),$(MAKECMDGOALS)),)
+ifneq ($(filter celebration run-celebration $(BUILD_DIR)/celebration$(EXE_EXT),$(MAKECMDGOALS)),)
+ACTIVE_UI_DIR := testing/celebration/ui
+else ifneq ($(filter test baked-test run-baked-test $(BUILD_DIR)/baked-test$(EXE_EXT),$(MAKECMDGOALS)),)
 ACTIVE_UI_DIR := testing/baked-test/ui
 else
 ACTIVE_UI_DIR := $(UI_DIR)
@@ -142,7 +144,8 @@ DEPS := $(CORE_OBJS:.o=.d) $(OS_OBJ:.o=.d) $(USER_OBJS:.o=.d)
 	dialog-test run-dialog-test \
 	links-test run-links-test \
 	error-test run-error-test \
-	helloworld run-helloworld
+	helloworld run-helloworld \
+	celebration run-celebration
 
 
 build:
@@ -288,6 +291,10 @@ helloworld: $(BUILD_DIR)/helloworld$(EXE_EXT)
 run-helloworld: helloworld
 	./$(BUILD_DIR)/helloworld$(EXE_EXT)
 
+celebration: $(BUILD_DIR)/celebration$(EXE_EXT)
+run-celebration: celebration
+	./$(BUILD_DIR)/celebration$(EXE_EXT)
+
 
 
 
@@ -408,6 +415,11 @@ $(BUILD_DIR)/error-test$(EXE_EXT): testing/error-test/error-test.c $(CORE_OBJS) 
 $(BUILD_DIR)/helloworld$(EXE_EXT): testing/helloworld/helloworld.c $(CORE_OBJS) $(OS_OBJ)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $< $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
+
+
+$(BUILD_DIR)/celebration$(EXE_EXT): testing/celebration/celebration.c $(ASSETS_O) $(CORE_OBJS) $(OS_OBJ) | $(ASSETS_H)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $< $(ASSETS_O) $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
 
 
 -include $(DEPS)

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+        <meta charset="utf-8">
+        <title>jenview 1.0 — Celebration</title>
+        <link rel="stylesheet" href="/css/theme.css">
+        <link rel="stylesheet" href="/css/layout.css">
+</head>
+<body>
+        <div id="close-banner" class="close-banner hidden">
+                <span>Close Guard intercepted window close via <code>jenview_on_close</code>.</span>
+                <div class="close-banner-actions">
+                        <button id="dismiss-close-btn" type="button" class="btn small secondary">Keep Open</button>
+                        <button id="force-quit-btn" type="button" class="btn small danger">Quit Now</button>
+                </div>
+        </div>
+
+        <div class="shell">
+                <aside class="sidebar">
+                        <div class="brand">
+                                <img src="/logo.svg" alt="jenview" width="32" height="32">
+                                <div>
+                                        <div class="brand-name">jenview</div>
+                                        <div class="brand-version">v1.0 showcase</div>
+                                </div>
+                        </div>
+
+                        <ol class="guide-steps" id="guide-nav">
+                                <li><button type="button" class="step-btn active" data-step="0"><span class="step-num">1</span>Welcome</button></li>
+                                <li><button type="button" class="step-btn" data-step="1"><span class="step-num">2</span>JS &harr; C Bridge</button></li>
+                                <li><button type="button" class="step-btn" data-step="2"><span class="step-num">3</span>Worker Dispatch</button></li>
+                                <li><button type="button" class="step-btn" data-step="3"><span class="step-num">4</span>Window &amp; Hooks</button></li>
+                                <li><button type="button" class="step-btn" data-step="4"><span class="step-num">5</span>Native OS &amp; Baked</button></li>
+                        </ol>
+
+                        <div class="sidebar-footer">
+                                <div class="meta-label">Running From</div>
+                                <code id="sidebar-cwd" class="meta-code">...</code>
+                                <div class="meta-label">Baked Footprint</div>
+                                <code id="sidebar-baked" class="meta-code">...</code>
+                        </div>
+                </aside>
+
+                <div class="main-area">
+                        <div class="pages">
+                                <!-- PAGE 1: WELCOME -->
+                                <section class="page hero-page active" data-page="0">
+                                        <div class="hero-content">
+                                                <div class="pill">jenview 1.0 &middot; Pure C11 &middot; Single Binary</div>
+                                                <h1 class="hero-title">hi jenui!</h1>
+                                                <p class="hero-subtitle">
+                                                        Welcome to the interactive <strong>jenview 1.0</strong> celebration guide.
+                                                        Every HTML page, stylesheet, ES module, and icon you see right now is baked
+                                                        straight into this native C executable &mdash; zero frameworks, zero external files.
+                                                </p>
+
+                                                <div class="hero-metrics">
+                                                        <div class="metric">
+                                                                <span class="metric-value" id="hero-assets">-</span>
+                                                                <span class="metric-label">Baked Assets</span>
+                                                        </div>
+                                                        <div class="metric">
+                                                                <span class="metric-value" id="hero-bytes">-</span>
+                                                                <span class="metric-label">Embedded UI Size</span>
+                                                        </div>
+                                                        <div class="metric">
+                                                                <span class="metric-value">C11</span>
+                                                                <span class="metric-label">Single Header API</span>
+                                                        </div>
+                                                </div>
+
+                                                <div class="hero-actions">
+                                                        <button type="button" class="btn primary large" id="start-tour-btn">Start the Live Tour &rarr;</button>
+                                                        <span class="hint">Use Left / Right arrow keys anytime</span>
+                                                </div>
+                                        </div>
+                                </section>
+
+                                <!-- PAGE 2: JS <-> C BRIDGE -->
+                                <section class="page" data-page="1">
+                                        <div class="page-head">
+                                                <span class="step-tag">Chapter 02</span>
+                                                <h2>Bidirectional JS &harr; C Bridge</h2>
+                                                <p>Combine fire-and-forget <code>jenview_call</code>, Promise-based <code>await jenview_invoke</code>, and direct <code>jenview_eval</code>.</p>
+                                        </div>
+
+                                        <div class="grid-2">
+                                                <div class="card">
+                                                        <h3>1. One-Way <code>jenview_call</code></h3>
+                                                        <p class="card-desc">Send events to C callbacks and receive updates via <code>jenview_call()</code>.</p>
+                                                        <div class="inline-row">
+                                                                <button id="counter-btn" type="button" class="btn primary">Increment in C</button>
+                                                                <span class="badge-value">C Counter: <strong id="counter-val">0</strong></span>
+                                                        </div>
+                                                        <div class="inline-row top-gap">
+                                                                <button id="eval-btn" type="button" class="btn secondary">Trigger <code>jenview_eval</code></button>
+                                                                <span id="eval-banner" class="eval-pill">Idle</span>
+                                                        </div>
+                                                </div>
+
+                                                <div class="card">
+                                                        <h3>2. Async <code>await jenview_invoke</code></h3>
+                                                        <p class="card-desc">Call C and <code>await</code> a real JavaScript <code>Promise</code> with resolve &amp; reject.</p>
+                                                        <div class="inline-row">
+                                                                <input id="hash-input" type="text" value="hi jenui!" placeholder="Type text to hash in C">
+                                                                <button id="hash-btn" type="button" class="btn primary">FNV-1a Hash in C</button>
+                                                        </div>
+                                                        <div class="output-box" id="hash-output">Click "FNV-1a Hash in C" to invoke C...</div>
+                                                        <div class="inline-row top-gap">
+                                                                <button id="reject-btn" type="button" class="btn secondary">Test <code>jenview_reject</code></button>
+                                                                <span id="reject-output" class="muted-inline">No rejection yet</span>
+                                                        </div>
+                                                </div>
+                                        </div>
+                                </section>
+
+                                <!-- PAGE 3: WORKER DISPATCH -->
+                                <section class="page" data-page="2">
+                                        <div class="page-head">
+                                                <span class="step-tag">Chapter 03</span>
+                                                <h2>Multi-Threaded <code>jenview_dispatch</code></h2>
+                                                <p>Run heavy C work on a background <code>pthread</code> while streaming UI updates safely back to the main thread.</p>
+                                        </div>
+
+                                        <div class="card">
+                                                <div class="worker-header">
+                                                        <div>
+                                                                <h3>Live Background Prime Cruncher (C <code>pthread</code>)</h3>
+                                                                <p class="card-desc">Spawns a real OS worker thread and dispatches 25 progress snapshots safely to GTK/WebKit.</p>
+                                                        </div>
+                                                        <button id="worker-btn" type="button" class="btn primary">Run Background Job</button>
+                                                </div>
+
+                                                <div class="progress-track">
+                                                        <div id="worker-bar" class="progress-fill" style="width: 0%;"></div>
+                                                </div>
+
+                                                <div class="worker-stats">
+                                                        <span id="worker-status">Ready to launch worker thread.</span>
+                                                        <strong id="worker-pct">0%</strong>
+                                                </div>
+
+                                                <div class="responsiveness-box">
+                                                        <div>
+                                                                <strong>UI Responsiveness Proof</strong>
+                                                                <p class="card-desc">Click rapidly while the C worker is crunching primes &mdash; zero frame drops, zero freezes.</p>
+                                                        </div>
+                                                        <button id="tap-btn" type="button" class="btn secondary">Tap While Running (<span id="tap-count">0</span>)</button>
+                                                </div>
+                                        </div>
+                                </section>
+
+                                <!-- PAGE 4: WINDOW & HOOKS -->
+                                <section class="page" data-page="3">
+                                        <div class="page-head">
+                                                <span class="step-tag">Chapter 04</span>
+                                                <h2>Window Controls, DevTools &amp; Lifecycle Hooks</h2>
+                                                <p>Drive the native window directly from C at runtime &mdash; including close interception and Web Inspector.</p>
+                                        </div>
+
+                                        <div class="grid-2">
+                                                <div class="card">
+                                                        <h3>Window Title &amp; Geometry</h3>
+                                                        <div class="inline-row">
+                                                                <input id="title-input" type="text" value="jenview 1.0 — Celebration">
+                                                                <button id="title-btn" type="button" class="btn primary">Set Title</button>
+                                                        </div>
+                                                        <div class="btn-wrap top-gap">
+                                                                <button class="btn secondary win-act" data-act="size-compact">960 &times; 640</button>
+                                                                <button class="btn secondary win-act" data-act="size-wide">1160 &times; 740</button>
+                                                                <button class="btn secondary win-act" data-act="bounds-on">Lock Min/Max Bounds</button>
+                                                                <button class="btn secondary win-act" data-act="bounds-off">Clear Bounds</button>
+                                                                <button class="btn secondary win-act" data-act="resizable">Toggle Resizable</button>
+                                                        </div>
+                                                </div>
+
+                                                <div class="card">
+                                                        <h3>Window State, DevTools &amp; Close Guard</h3>
+                                                        <div class="btn-wrap">
+                                                                <button class="btn secondary win-act" data-act="maximize">Toggle Maximize</button>
+                                                                <button class="btn secondary win-act" data-act="fullscreen">Toggle Fullscreen</button>
+                                                                <button class="btn secondary win-act" data-act="minimize">Minimize</button>
+                                                                <button id="devtools-btn" class="btn secondary win-act" data-act="devtools">DevTools: OFF</button>
+                                                                <button id="guard-btn" class="btn secondary win-act" data-act="guard">Close Guard: OFF</button>
+                                                        </div>
+                                                        <div class="output-box top-gap" id="win-status">Try toggling DevTools (then right-click &rarr; Inspect) or enable Close Guard and click the window X button.</div>
+                                                </div>
+                                        </div>
+                                </section>
+
+                                <!-- PAGE 5: NATIVE OS & BAKED -->
+                                <section class="page" data-page="4">
+                                        <div class="page-head">
+                                                <span class="step-tag">Chapter 05</span>
+                                                <h2>Native File Dialogs, External Links &amp; Baked Assets</h2>
+                                                <p>Portal-aware Linux dialogs, safe browser launching, thread-local <code>jenview_last_error()</code>, and single-binary baking.</p>
+                                        </div>
+
+                                        <div class="grid-2">
+                                                <div class="card">
+                                                        <h3>Native OS Dialogs</h3>
+                                                        <p class="card-desc">Uses XDG Desktop Portal automatically when running, with GTK3 fallback.</p>
+                                                        <div class="btn-wrap">
+                                                                <button id="dlg-open" type="button" class="btn primary">Open File</button>
+                                                                <button id="dlg-save" type="button" class="btn secondary">Save File</button>
+                                                                <button id="dlg-folder" type="button" class="btn secondary">Pick Folder</button>
+                                                        </div>
+                                                        <div class="output-box top-gap" id="dlg-output">No dialog opened yet.</div>
+                                                </div>
+
+                                                <div class="card">
+                                                        <h3>External Links &amp; Error Guard</h3>
+                                                        <p class="card-desc">External links open in your default browser without leaving <code>app://localhost</code>.</p>
+                                                        <div class="btn-wrap">
+                                                                <a class="btn primary" href="https://github.com/NOOUBY-DEV/jenview" target="_blank">Open Repo Link</a>
+                                                                <button id="unsafe-url-btn" type="button" class="btn secondary">Try Unsafe <code>file://</code> URL</button>
+                                                        </div>
+                                                        <div class="output-box top-gap" id="url-output">Click "Open Repo Link" or test unsafe scheme rejection via <code>jenview_last_error()</code>.</div>
+                                                </div>
+                                        </div>
+
+                                        <div class="card top-gap">
+                                                <h3>Baked Assets Inside This Executable</h3>
+                                                <p class="card-desc">Generated at compile time by <code>jenview/tools/baker.c</code> and included via a single <code>jenview.h</code>.</p>
+                                                <div id="baked-table" class="baked-grid">Loading asset manifest from C...</div>
+                                        </div>
+                                </section>
+                        </div>
+
+                        <footer class="guide-footer">
+                                <button id="prev-btn" type="button" class="btn secondary" disabled>&larr; Previous</button>
+                                <span id="page-indicator" class="page-indicator">Page 1 of 5</span>
+                                <button id="next-btn" type="button" class="btn primary">Next &rarr;</button>
+                        </footer>
+                </div>
+        </div>
+
+        <script type="module" src="/js/demos.js"></script>
+</body>
+</html>
