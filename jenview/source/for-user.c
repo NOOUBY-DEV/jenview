@@ -82,6 +82,17 @@ void jenview_stop(void)
 }
 
 
+bool jenview_dispatch(jenview_dispatch_fn fn, void *user_data)
+{
+        if (!fn)
+        {
+                return false;
+        }
+
+        return jenview_lifecycle_dispatch(&g_app, fn, user_data);
+}
+
+
 void jenview_navigate(const char *url)
 {
         if (!url || url[0] == '\0')

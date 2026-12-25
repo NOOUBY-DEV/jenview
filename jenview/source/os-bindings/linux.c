@@ -21,12 +21,29 @@ static const char *BRIDGE_INIT_SCRIPT =
 
 
 
+typedef struct jenview_dispatch_gate
+{
+        GMutex lock;
+        int refcount;
+        bool alive;
+} jenview_dispatch_gate;
+
+
+typedef struct jenview_dispatch_task
+{
+        jenview_dispatch_gate *gate;
+        jenview_os_dispatch_fn fn;
+        void *user_data;
+} jenview_dispatch_task;
+
+
 struct jenview_os_state
 {
         GtkWidget *window;
         GtkWidget *webview;
         WebKitWebContext *context;
         WebKitUserContentManager *content_manager;
+        jenview_dispatch_gate *dispatch_gate;
         jenview_os_asset_fn asset_cb;
         jenview_os_message_fn message_cb;
         void *user_data;
@@ -36,10 +53,74 @@ struct jenview_os_state
 
 
 
+static void dispatch_gate_close(jenview_dispatch_gate *gate)
+{
+        if (!gate)
+        {
+                return;
+        }
+
+        g_mutex_lock(&gate->lock);
+        gate->alive = false;
+        g_mutex_unlock(&gate->lock);
+}
+
+
+static void dispatch_gate_unref(jenview_dispatch_gate *gate)
+{
+        if (!gate)
+        {
+                return;
+        }
+
+        bool should_free = false;
+
+        g_mutex_lock(&gate->lock);
+        gate->refcount--;
+        should_free = (gate->refcount == 0);
+        g_mutex_unlock(&gate->lock);
+
+        if (should_free)
+        {
+                g_mutex_clear(&gate->lock);
+                jenview_sys_free(gate);
+        }
+}
+
+
+static gboolean on_dispatch_idle(gpointer user_data)
+{
+        jenview_dispatch_task *task = (jenview_dispatch_task *)user_data;
+        bool should_run = false;
+
+        g_mutex_lock(&task->gate->lock);
+        should_run = task->gate->alive;
+        g_mutex_unlock(&task->gate->lock);
+
+        if (should_run && task->fn)
+        {
+                task->fn(task->user_data);
+        }
+
+        return G_SOURCE_REMOVE;
+}
+
+
+static void on_dispatch_destroy(gpointer user_data)
+{
+        jenview_dispatch_task *task = (jenview_dispatch_task *)user_data;
+
+        dispatch_gate_unref(task->gate);
+        jenview_sys_free(task);
+}
+
+
 static void on_window_destroy(GtkWidget *widget, gpointer user_data)
 {
         (void)widget;
         jenview_os_state *os = (jenview_os_state *)user_data;
+
+        dispatch_gate_close(os->dispatch_gate);
 
         os->window = NULL;
         os->webview = NULL;
@@ -176,6 +257,19 @@ jenview_os_state *jenview_os_create(const jenview_os_config *config)
                 return NULL;
         }
 
+        os->dispatch_gate = jenview_sys_calloc(1, sizeof(jenview_dispatch_gate));
+        if (!os->dispatch_gate)
+        {
+                g_object_unref(os->content_manager);
+                g_object_unref(os->context);
+                jenview_sys_free(os);
+                return NULL;
+        }
+
+        g_mutex_init(&os->dispatch_gate->lock);
+        os->dispatch_gate->refcount = 1;
+        os->dispatch_gate->alive = true;
+
         webkit_user_content_manager_register_script_message_handler(
                 os->content_manager,
                 BRIDGE_HANDLER_NAME
@@ -233,6 +327,7 @@ void jenview_os_destroy(jenview_os_state *os)
 
         os->asset_cb = NULL;
         os->message_cb = NULL;
+        dispatch_gate_close(os->dispatch_gate);
 
         if (os->is_running)
         {
@@ -257,11 +352,17 @@ void jenview_os_destroy(jenview_os_state *os)
                 gtk_widget_destroy(os->window);
                 os->window = NULL;
                 os->webview = NULL;
+        }
 
-                while (gtk_events_pending())
-                {
-                        gtk_main_iteration();
-                }
+        while (gtk_events_pending())
+        {
+                gtk_main_iteration();
+        }
+
+        if (os->dispatch_gate)
+        {
+                dispatch_gate_unref(os->dispatch_gate);
+                os->dispatch_gate = NULL;
         }
 
         if (os->context)
@@ -297,6 +398,47 @@ void jenview_os_stop(jenview_os_state *os)
 
         os->is_running = false;
         gtk_main_quit();
+}
+
+
+bool jenview_os_dispatch(jenview_os_state *os, jenview_os_dispatch_fn fn, void *user_data)
+{
+        if (!os || !os->dispatch_gate || !fn)
+        {
+                return false;
+        }
+
+        jenview_dispatch_gate *gate = os->dispatch_gate;
+
+        jenview_dispatch_task *task = jenview_sys_malloc(sizeof(jenview_dispatch_task));
+        if (!task)
+        {
+                return false;
+        }
+
+        g_mutex_lock(&gate->lock);
+        if (!gate->alive)
+        {
+                g_mutex_unlock(&gate->lock);
+                jenview_sys_free(task);
+                return false;
+        }
+
+        gate->refcount++;
+        g_mutex_unlock(&gate->lock);
+
+        task->gate = gate;
+        task->fn = fn;
+        task->user_data = user_data;
+
+        g_idle_add_full(
+                G_PRIORITY_DEFAULT_IDLE,
+                on_dispatch_idle,
+                task,
+                on_dispatch_destroy
+        );
+
+        return true;
 }
 
 

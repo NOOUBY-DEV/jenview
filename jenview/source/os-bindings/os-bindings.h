@@ -20,6 +20,7 @@ typedef struct jenview_os_asset
 
 typedef bool (*jenview_os_asset_fn)(const char *uri, jenview_os_asset *out_asset, void *user_data);
 typedef void (*jenview_os_message_fn)(const char *message, void *user_data);
+typedef void (*jenview_os_dispatch_fn)(void *user_data);
 
 
 typedef struct jenview_os_config
@@ -41,6 +42,7 @@ void jenview_os_destroy(jenview_os_state *os);
 
 void jenview_os_run(jenview_os_state *os);
 void jenview_os_stop(jenview_os_state *os);
+bool jenview_os_dispatch(jenview_os_state *os, jenview_os_dispatch_fn fn, void *user_data);
 
 void jenview_os_navigate(jenview_os_state *os, const char *url);
 void jenview_os_eval_js(jenview_os_state *os, const char *script);

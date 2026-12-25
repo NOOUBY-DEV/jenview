@@ -47,6 +47,7 @@ void jenview_lifecycle_destroy(jenview_app *app);
 
 void jenview_lifecycle_run(jenview_app *app);
 void jenview_lifecycle_stop(jenview_app *app);
+bool jenview_lifecycle_dispatch(jenview_app *app, jenview_dispatch_fn fn, void *user_data);
 
 void jenview_lifecycle_navigate(jenview_app *app, const char *url);
 void jenview_lifecycle_set_title(jenview_app *app, const char *title);

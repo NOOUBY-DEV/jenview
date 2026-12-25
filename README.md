@@ -29,7 +29,7 @@ A minimal webview library for pure-C developers.
 
 ## Features
 
-- **Pure C11 API** — 11 functions in a single public header (`jenview.h`), zero third-party runtime dependencies beyond the system webview.
+- **Pure C11 API** — 12 functions in a single public header (`jenview.h`), zero third-party runtime dependencies beyond the system webview.
 - **In-Memory Asset Serving** — Bind local HTML, CSS, JS, JSON, SVG, images, fonts, or WASM files to `app://localhost` routes with automatic MIME detection.
 - **Bidirectional JS/C Bridge** — Call C functions from JavaScript via `window.jenview_call(...)` and invoke JavaScript functions from C with safe string escaping.
 - **Zero-Ceremony Workflow** — Clone the repository, run `make init`, write C in `source/`, and build directly into a native binary.
@@ -201,6 +201,7 @@ int main(void)
 | `jenview_set_title(title)` | Update the window title |
 | `jenview_set_size(width, height)` | Resize the window |
 | `jenview_run()` | Show the window and run the native event loop (blocking) |
+| `jenview_dispatch(fn, user_data)` | Schedule a callback to run safely on the main UI thread (thread-safe) |
 | `jenview_call(fn_name, arg)` | Call `window[fn_name](arg)` in JavaScript with automatic escaping |
 | `jenview_eval(script)` | Execute raw JavaScript code in the webview |
 | `jenview_stop()` | Exit the event loop cleanly |
@@ -209,16 +210,20 @@ int main(void)
 ### Lifecycle
 
 ```c
+typedef void (*jenview_dispatch_fn)(void *user_data);
+
 bool jenview_init(const char *title, int width, int height);
 void jenview_run(void);
 void jenview_stop(void);
+bool jenview_dispatch(jenview_dispatch_fn fn, void *user_data);
 void jenview_destroy(void);
 ```
 
 - **`jenview_init`** creates the native window and webview. `title` defaults to `"jenview"` if `NULL` or empty; `width` and `height` must be greater than `0`. Returns `false` on invalid arguments, double initialization, or OS initialization failure.
 - **`jenview_run`** shows the window and blocks until the window is closed or `jenview_stop` is called. If `jenview_navigate` has not been called beforehand, it automatically loads `app://localhost/` (or the first bound route if `"/"` is not bound).
-- **`jenview_stop`** exits the running event loop cleanly (typically invoked from inside a C callback).
-- **`jenview_destroy`** tears down the window and frees all bound assets and callbacks. Always call this after `jenview_run` returns.
+- **`jenview_stop`** exits the running event loop cleanly (typically invoked from inside a C callback or dispatched function).
+- **`jenview_dispatch`** safely schedules `fn(user_data)` to execute asynchronously on the main UI thread. All other UI and webview functions (`jenview_call`, `jenview_eval`, `jenview_set_title`, `jenview_set_size`, `jenview_navigate`, `jenview_stop`) must be called on the main thread; call `jenview_dispatch` from worker threads to marshal UI work back onto it. Returns `false` if `fn` is `NULL`, jenview is not initialized, the window has already closed, or allocation fails (in which case `fn` will not run). Stop/join worker threads before calling `jenview_destroy`.
+- **`jenview_destroy`** tears down the window and frees all bound assets and callbacks. Any queued dispatch tasks that have not yet run are discarded without executing. Always call this after `jenview_run` returns.
 
 ### Assets
 

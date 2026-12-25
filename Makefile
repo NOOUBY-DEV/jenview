@@ -93,6 +93,7 @@ TEST_BINS := \
 	$(BUILD_DIR)/lifecycle-test$(EXE_EXT) \
 	$(BUILD_DIR)/assets-test$(EXE_EXT) \
 	$(BUILD_DIR)/bridge-test$(EXE_EXT) \
+	$(BUILD_DIR)/dispatch-test$(EXE_EXT) \
 	$(BUILD_DIR)/helloworld$(EXE_EXT)
 
 DEPS := $(CORE_OBJS:.o=.d) $(OS_OBJ:.o=.d) $(USER_OBJS:.o=.d)
@@ -106,6 +107,7 @@ DEPS := $(CORE_OBJS:.o=.d) $(OS_OBJ:.o=.d) $(USER_OBJS:.o=.d)
 	lifecycle-test run-lifecycle-test \
 	assets-test run-assets-test \
 	bridge-test run-bridge-test \
+	dispatch-test run-dispatch-test \
 	helloworld run-helloworld
 
 
@@ -139,6 +141,7 @@ test:
 	@echo "[test] lifecycle-test" && ./$(BUILD_DIR)/lifecycle-test$(EXE_EXT)
 	@echo "[test] assets-test" && ./$(BUILD_DIR)/assets-test$(EXE_EXT)
 	@echo "[test] bridge-test" && ./$(BUILD_DIR)/bridge-test$(EXE_EXT)
+	@echo "[test] dispatch-test" && ./$(BUILD_DIR)/dispatch-test$(EXE_EXT)
 	@echo "[test] helloworld" && ./$(BUILD_DIR)/helloworld$(EXE_EXT)
 
 
@@ -203,6 +206,10 @@ bridge-test: $(BUILD_DIR)/bridge-test$(EXE_EXT)
 run-bridge-test: bridge-test
 	./$(BUILD_DIR)/bridge-test$(EXE_EXT)
 
+dispatch-test: $(BUILD_DIR)/dispatch-test$(EXE_EXT)
+run-dispatch-test: dispatch-test
+	./$(BUILD_DIR)/dispatch-test$(EXE_EXT)
+
 helloworld: $(BUILD_DIR)/helloworld$(EXE_EXT)
 run-helloworld: helloworld
 	./$(BUILD_DIR)/helloworld$(EXE_EXT)
@@ -247,6 +254,11 @@ $(BUILD_DIR)/assets-test$(EXE_EXT): testing/assets-test/assets-test.c $(CORE_OBJ
 
 
 $(BUILD_DIR)/bridge-test$(EXE_EXT): testing/bridge-test/bridge-test.c $(CORE_OBJS) $(OS_OBJ)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $< $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
+
+
+$(BUILD_DIR)/dispatch-test$(EXE_EXT): testing/dispatch-test/dispatch-test.c $(CORE_OBJS) $(OS_OBJ)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $< $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
 

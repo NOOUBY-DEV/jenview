@@ -112,6 +112,17 @@ void jenview_lifecycle_stop(jenview_app *app)
 }
 
 
+bool jenview_lifecycle_dispatch(jenview_app *app, jenview_dispatch_fn fn, void *user_data)
+{
+        if (!app || !app->is_initialized || !fn)
+        {
+                return false;
+        }
+
+        return jenview_os_dispatch(app->os, fn, user_data);
+}
+
+
 void jenview_lifecycle_navigate(jenview_app *app, const char *url)
 {
         if (!app || !app->is_initialized || !url)
