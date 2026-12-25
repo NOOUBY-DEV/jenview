@@ -2,6 +2,7 @@
 #define JENVIEW_H
 
 #include <stdbool.h>
+#include <stddef.h>
 
 
 
@@ -16,6 +17,7 @@ bool jenview_init(const char *title, int width, int height);
 void jenview_destroy(void);
 
 bool jenview_bindfile(const char *file_path, const char *route, const char *mime_type);
+bool jenview_bindmem(const void *data, size_t size, const char *route, const char *mime_type);
 bool jenview_bindcallback(const char *name, jenview_callback_fn fn, void *user_data);
 
 void jenview_eval(const char *script);

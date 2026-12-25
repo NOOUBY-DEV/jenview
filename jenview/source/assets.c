@@ -214,28 +214,80 @@ static bool ensure_capacity(jenview_app *app)
 
 
 
-bool jenview_assets_bind_file(
+static int hex_digit_value(char ch)
+{
+        if (ch >= '0' && ch <= '9')
+        {
+                return ch - '0';
+        }
+        if (ch >= 'a' && ch <= 'f')
+        {
+                return 10 + (ch - 'a');
+        }
+        if (ch >= 'A' && ch <= 'F')
+        {
+                return 10 + (ch - 'A');
+        }
+
+        return -1;
+}
+
+
+static bool route_matches_decoded(const char *bound_route, const char *uri_route, size_t uri_len)
+{
+        size_t i = 0;
+        size_t j = 0;
+
+        while (i < uri_len)
+        {
+                unsigned char ch = (unsigned char)uri_route[i];
+
+                if (ch == '%' && i + 2 < uri_len)
+                {
+                        int hi = hex_digit_value(uri_route[i + 1]);
+                        int lo = hex_digit_value(uri_route[i + 2]);
+
+                        if (hi >= 0 && lo >= 0)
+                        {
+                                unsigned char decoded = (unsigned char)((hi << 4) | lo);
+                                if (decoded == '\0')
+                                {
+                                        return false;
+                                }
+
+                                if ((unsigned char)bound_route[j] != decoded)
+                                {
+                                        return false;
+                                }
+
+                                i += 3;
+                                j += 1;
+                                continue;
+                        }
+                }
+
+                if ((unsigned char)bound_route[j] != ch)
+                {
+                        return false;
+                }
+
+                i += 1;
+                j += 1;
+        }
+
+        return bound_route[j] == '\0';
+}
+
+
+static bool store_asset(
         jenview_app *app,
-        const char *file_path,
+        unsigned char *data,
+        size_t size,
         const char *route,
+        const char *mime_hint,
         const char *mime_type
 )
 {
-        static const size_t MAX_ASSET_SIZE = 64 * 1024 * 1024;
-
-        if (!app || !app->is_initialized || !file_path || !route)
-        {
-                return false;
-        }
-
-        unsigned char *data = NULL;
-        size_t size = 0;
-
-        if (!jenview_sys_read_file(file_path, MAX_ASSET_SIZE, &data, &size))
-        {
-                return false;
-        }
-
         char *norm_route = normalize_route(route);
         if (!norm_route)
         {
@@ -245,7 +297,7 @@ bool jenview_assets_bind_file(
 
         const char *final_mime = (mime_type && mime_type[0] != '\0')
                 ? mime_type
-                : guess_mime_type(file_path);
+                : guess_mime_type(mime_hint);
 
         char *mime_copy = jenview_sys_strdup(final_mime);
         if (!mime_copy)
@@ -288,6 +340,69 @@ bool jenview_assets_bind_file(
 }
 
 
+
+
+bool jenview_assets_bind_file(
+        jenview_app *app,
+        const char *file_path,
+        const char *route,
+        const char *mime_type
+)
+{
+        static const size_t MAX_ASSET_SIZE = 64 * 1024 * 1024;
+
+        if (!app || !app->is_initialized || !file_path || !route)
+        {
+                return false;
+        }
+
+        unsigned char *data = NULL;
+        size_t size = 0;
+
+        if (!jenview_sys_read_file(file_path, MAX_ASSET_SIZE, &data, &size))
+        {
+                return false;
+        }
+
+        return store_asset(app, data, size, route, file_path, mime_type);
+}
+
+
+bool jenview_assets_bind_mem(
+        jenview_app *app,
+        const void *data,
+        size_t size,
+        const char *route,
+        const char *mime_type
+)
+{
+        static const size_t MAX_ASSET_SIZE = 64 * 1024 * 1024;
+
+        if (!app || !app->is_initialized || !route || route[0] == '\0')
+        {
+                return false;
+        }
+
+        if ((size > 0 && !data) || size > MAX_ASSET_SIZE)
+        {
+                return false;
+        }
+
+        unsigned char *copy = jenview_sys_malloc(size > 0 ? size : 1);
+        if (!copy)
+        {
+                return false;
+        }
+
+        if (size > 0)
+        {
+                jenview_sys_memcpy(copy, data, size);
+        }
+
+        return store_asset(app, copy, size, route, route, mime_type);
+}
+
+
 bool jenview_assets_resolve(const char *uri, jenview_os_asset *out_asset, void *user_data)
 {
         if (!uri || !out_asset || !user_data)
@@ -305,6 +420,19 @@ bool jenview_assets_resolve(const char *uri, jenview_os_asset *out_asset, void *
 
                 if (jenview_sys_strlen(asset->route) == route_len &&
                         jenview_sys_strncmp(asset->route, route, route_len) == 0)
+                {
+                        out_asset->data = asset->data;
+                        out_asset->size = asset->size;
+                        out_asset->mime_type = asset->mime_type;
+                        return true;
+                }
+        }
+
+        for (size_t i = 0; i < app->asset_count; i++)
+        {
+                const jenview_asset *asset = &app->assets[i];
+
+                if (route_matches_decoded(asset->route, route, route_len))
                 {
                         out_asset->data = asset->data;
                         out_asset->size = asset->size;

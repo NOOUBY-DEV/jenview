@@ -144,10 +144,14 @@ static void on_uri_scheme_request(WebKitURISchemeRequest *request, gpointer user
 
         if (os->asset_cb && os->asset_cb(uri, &asset, os->user_data))
         {
+                gpointer data_copy = asset.size > 0
+                        ? g_memdup2(asset.data, asset.size)
+                        : NULL;
+
                 GInputStream *stream = g_memory_input_stream_new_from_data(
-                        asset.data,
+                        data_copy,
                         (gssize)asset.size,
-                        NULL
+                        data_copy ? g_free : NULL
                 );
 
                 webkit_uri_scheme_request_finish(

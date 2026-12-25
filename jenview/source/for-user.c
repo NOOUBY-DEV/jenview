@@ -37,6 +37,17 @@ bool jenview_bindfile(const char *file_path, const char *route, const char *mime
 }
 
 
+bool jenview_bindmem(const void *data, size_t size, const char *route, const char *mime_type)
+{
+        if ((size > 0 && !data) || !route || route[0] == '\0')
+        {
+                return false;
+        }
+
+        return jenview_assets_bind_mem(&g_app, data, size, route, mime_type);
+}
+
+
 bool jenview_bindcallback(const char *name, jenview_callback_fn fn, void *user_data)
 {
         if (!name || name[0] == '\0' || !fn)

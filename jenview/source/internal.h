@@ -60,6 +60,13 @@ bool jenview_assets_bind_file(
         const char *route,
         const char *mime_type
 );
+bool jenview_assets_bind_mem(
+        jenview_app *app,
+        const void *data,
+        size_t size,
+        const char *route,
+        const char *mime_type
+);
 bool jenview_assets_resolve(const char *uri, jenview_os_asset *out_asset, void *user_data);
 const char *jenview_assets_get_entry_route(const jenview_app *app);
 void jenview_assets_destroy(jenview_app *app);

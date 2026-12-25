@@ -29,8 +29,8 @@ A minimal webview library for pure-C developers.
 
 ## Features
 
-- **Pure C11 API** — 12 functions in a single public header (`jenview.h`), zero third-party runtime dependencies beyond the system webview.
-- **In-Memory Asset Serving** — Bind local HTML, CSS, JS, JSON, SVG, images, fonts, or WASM files to `app://localhost` routes with automatic MIME detection.
+- **Pure C11 API** — 13 functions in a single public header (`jenview.h`), zero third-party runtime dependencies beyond the system webview.
+- **In-Memory Asset Serving** — Bind local files (`jenview_bindfile`) or embedded byte buffers (`jenview_bindmem`) to `app://localhost` routes with automatic MIME detection.
 - **Bidirectional JS/C Bridge** — Call C functions from JavaScript via `window.jenview_call(...)` and invoke JavaScript functions from C with safe string escaping.
 - **Zero-Ceremony Workflow** — Clone the repository, run `make init`, write C in `source/`, and build directly into a native binary.
 
@@ -196,6 +196,7 @@ int main(void)
 | :--- | :--- |
 | `jenview_init(title, width, height)` | Initialize global state and create the native window and webview |
 | `jenview_bindfile(file_path, route, mime_type)` | Load a local file into memory and bind it to an `app://localhost` route |
+| `jenview_bindmem(data, size, route, mime_type)` | Copy an in-memory buffer and bind it to an `app://localhost` route |
 | `jenview_bindcallback(name, fn, user_data)` | Register a C callback callable from JavaScript |
 | `jenview_navigate(url)` | Navigate the webview to a specific URL |
 | `jenview_set_title(title)` | Update the window title |
@@ -229,14 +230,16 @@ void jenview_destroy(void);
 
 ```c
 bool jenview_bindfile(const char *file_path, const char *route, const char *mime_type);
+bool jenview_bindmem(const void *data, size_t size, const char *route, const char *mime_type);
 ```
 
-Loads a file from disk into memory (up to 64 MiB per file) and maps it to `app://localhost<route>`.
+Bind static or embedded assets (up to 64 MiB each) to `app://localhost<route>`:
 
-- **`file_path`** — Path to the file on disk.
-- **`route`** — URL path (e.g. `"/"`, `"/style.css"`, `"/js/app.js"`). A leading `/` is prepended automatically if omitted. Binding an existing route replaces its contents.
-- **`mime_type`** — Optional MIME override. Pass `NULL` to auto-detect from the extension (`.html`, `.htm`, `.css`, `.js`, `.mjs`, `.json`, `.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.ico`, `.wasm`, `.woff`, `.woff2`, `.ttf`, `.xml`, `.txt`; falls back to `application/octet-stream`).
-- Returns `true` on success, `false` if the file cannot be read or arguments are invalid.
+- **`jenview_bindfile`** reads a file from disk into memory.
+- **`jenview_bindmem`** copies `size` bytes from `data` into internal memory, letting you embed UI files directly inside your C binary (e.g. via `xxd -i` or C23 `#embed`) so the executable does not depend on external files on disk.
+- **`route`** — URL path (e.g. `"/"`, `"/style.css"`, `"/js/app.js"`). A leading `/` is prepended automatically if omitted. Binding an existing route replaces its contents. Percent-encoded URL paths (such as `%20` for spaces) are matched automatically.
+- **`mime_type`** — Optional MIME override. Pass `NULL` to auto-detect from the extension of `file_path` (for `jenview_bindfile`) or `route` (for `jenview_bindmem`). Supported extensions: `.html`, `.htm`, `.css`, `.js`, `.mjs`, `.json`, `.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.ico`, `.wasm`, `.woff`, `.woff2`, `.ttf`, `.xml`, `.txt` (falls back to `application/octet-stream`; pass `"text/html"` explicitly when using `jenview_bindmem` on `"/"`).
+- Returns `true` on success, `false` if the file cannot be read, size exceeds 64 MiB, or arguments are invalid.
 
 ### JS / C Bridge
 
@@ -284,7 +287,7 @@ All files bound with `jenview_bindfile` are served from the `app://localhost` or
 
 - Every file requested by the page must be bound with `jenview_bindfile`; unbound routes return a `404` error.
 - The `app://` scheme is registered as secure and CORS-enabled, so ES modules (`<script type="module">`) and `fetch("/data.json")` work out of the box.
-- Query strings and fragments (e.g. `/data.json?v=1`) are stripped when matching bound routes.
+- Query strings and fragments (e.g. `/data.json?v=1`) are stripped, and percent-encoded characters (e.g. `%20`) are decoded when matching bound routes.
 
 ### Calling C from JavaScript
 
