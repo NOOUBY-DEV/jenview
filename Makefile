@@ -1,10 +1,12 @@
 APP_NAME ?= app
+UI_DIR ?= source/ui
 BUILD_DIR := build
 CFLAGS ?= -std=c11 -Wall -Wextra -g
 
 
-# --- Recursive wildcard helper (portable across Linux/macOS/Windows) ---
+# --- Recursive wildcard helpers (portable across Linux/macOS/Windows) ---
 rwildcard = $(foreach d,$(wildcard $(1:=/*)),$(call rwildcard,$d,$2) $(filter $(subst *,%,$2),$d))
+rfiles = $(foreach d,$(wildcard $(1:=/*)),$(if $(wildcard $d/.),$(call rfiles,$d),$(d)))
 
 
 # --- OS detection ---
@@ -88,11 +90,27 @@ OS_OBJ := $(BUILD_DIR)/os-binding.o
 USER_SRCS := $(call rwildcard,source,*.c)
 USER_OBJS := $(patsubst source/%.c,$(BUILD_DIR)/user/%.o,$(USER_SRCS))
 
+BAKER_BIN := $(BUILD_DIR)/tools/baker$(EXE_EXT)
+
+ifneq ($(filter test baked-test run-baked-test $(BUILD_DIR)/baked-test$(EXE_EXT),$(MAKECMDGOALS)),)
+ACTIVE_UI_DIR := testing/baked-test/ui
+else
+ACTIVE_UI_DIR := $(UI_DIR)
+endif
+
+ACTIVE_UI_FILES := $(sort $(call rfiles,$(ACTIVE_UI_DIR)))
+GEN_DIR := $(BUILD_DIR)/generated
+ASSETS_H := $(GEN_DIR)/jenview_assets.h
+ASSETS_C := $(GEN_DIR)/baked_assets.c
+ASSETS_O := $(GEN_DIR)/baked_assets.o
+ASSETS_MANIFEST := $(GEN_DIR)/.manifest
+
 TEST_BINS := \
 	$(BUILD_DIR)/window-test$(EXE_EXT) \
 	$(BUILD_DIR)/lifecycle-test$(EXE_EXT) \
 	$(BUILD_DIR)/assets-test$(EXE_EXT) \
 	$(BUILD_DIR)/bindmem-test$(EXE_EXT) \
+	$(BUILD_DIR)/baked-test$(EXE_EXT) \
 	$(BUILD_DIR)/bridge-test$(EXE_EXT) \
 	$(BUILD_DIR)/dispatch-test$(EXE_EXT) \
 	$(BUILD_DIR)/helloworld$(EXE_EXT)
@@ -103,11 +121,13 @@ DEPS := $(CORE_OBJS:.o=.d) $(OS_OBJ:.o=.d) $(USER_OBJS:.o=.d)
 
 
 .PHONY: \
+	FORCE \
 	build run build-run test init clean \
 	window-test run-window-test \
 	lifecycle-test run-lifecycle-test \
 	assets-test run-assets-test \
 	bindmem-test run-bindmem-test \
+	baked-test run-baked-test \
 	bridge-test run-bridge-test \
 	dispatch-test run-dispatch-test \
 	helloworld run-helloworld
@@ -143,6 +163,7 @@ test:
 	@echo "[test] lifecycle-test" && ./$(BUILD_DIR)/lifecycle-test$(EXE_EXT)
 	@echo "[test] assets-test" && ./$(BUILD_DIR)/assets-test$(EXE_EXT)
 	@echo "[test] bindmem-test" && ./$(BUILD_DIR)/bindmem-test$(EXE_EXT)
+	@echo "[test] baked-test" && ./$(BUILD_DIR)/baked-test$(EXE_EXT) --self-test
 	@echo "[test] bridge-test" && ./$(BUILD_DIR)/bridge-test$(EXE_EXT)
 	@echo "[test] dispatch-test" && ./$(BUILD_DIR)/dispatch-test$(EXE_EXT)
 	@echo "[test] helloworld" && ./$(BUILD_DIR)/helloworld$(EXE_EXT)
@@ -209,6 +230,10 @@ bindmem-test: $(BUILD_DIR)/bindmem-test$(EXE_EXT)
 run-bindmem-test: bindmem-test
 	./$(BUILD_DIR)/bindmem-test$(EXE_EXT)
 
+baked-test: $(BUILD_DIR)/baked-test$(EXE_EXT)
+run-baked-test: baked-test
+	./$(BUILD_DIR)/baked-test$(EXE_EXT)
+
 bridge-test: $(BUILD_DIR)/bridge-test$(EXE_EXT)
 run-bridge-test: bridge-test
 	./$(BUILD_DIR)/bridge-test$(EXE_EXT)
@@ -224,6 +249,34 @@ run-helloworld: helloworld
 
 
 
+# --- Asset baker & generated assets ---
+$(BAKER_BIN): jenview/tools/baker.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $< -o $@
+
+
+$(ASSETS_MANIFEST): FORCE
+	@mkdir -p $(dir $@)
+	@printf '%s:%s\n' '$(ACTIVE_UI_DIR)' '$(ACTIVE_UI_FILES)' > $@.tmp
+	@if ! cmp -s $@.tmp $@ 2>/dev/null; then mv $@.tmp $@; else rm -f $@.tmp; fi
+
+
+$(ASSETS_C): $(BAKER_BIN) $(ACTIVE_UI_FILES) $(ASSETS_MANIFEST)
+	@mkdir -p $(GEN_DIR)
+	./$(BAKER_BIN) $(ASSETS_H) $(ASSETS_C) $(ACTIVE_UI_DIR) $(ACTIVE_UI_FILES)
+
+
+$(ASSETS_H): $(ASSETS_C)
+	@:
+
+
+$(ASSETS_O): $(ASSETS_C) $(ASSETS_H)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $(ASSETS_C) -o $@
+
+
+
+
 # --- Compile & link rules ---
 $(OS_OBJ): $(OS_SRC)
 	@mkdir -p $(dir $@)
@@ -235,14 +288,14 @@ $(BUILD_DIR)/core/%.o: jenview/source/%.c
 	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 
 
-$(BUILD_DIR)/user/%.o: source/%.c
+$(BUILD_DIR)/user/%.o: source/%.c | $(ASSETS_H)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
 
 
-$(APP_BIN): $(USER_OBJS) $(CORE_OBJS) $(OS_OBJ)
+$(APP_BIN): $(USER_OBJS) $(ASSETS_O) $(CORE_OBJS) $(OS_OBJ)
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(USER_OBJS) $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
+	$(CC) $(CFLAGS) $(USER_OBJS) $(ASSETS_O) $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
 
 
 $(BUILD_DIR)/window-test$(EXE_EXT): testing/window-test/window-test.c $(OS_OBJ) $(SYSWRAP_OBJ)
@@ -263,6 +316,11 @@ $(BUILD_DIR)/assets-test$(EXE_EXT): testing/assets-test/assets-test.c $(CORE_OBJ
 $(BUILD_DIR)/bindmem-test$(EXE_EXT): testing/bindmem-test/bindmem-test.c $(CORE_OBJS) $(OS_OBJ)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $< $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
+
+
+$(BUILD_DIR)/baked-test$(EXE_EXT): testing/baked-test/baked-test.c $(ASSETS_O) $(CORE_OBJS) $(OS_OBJ) | $(ASSETS_H)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $< $(ASSETS_O) $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
 
 
 $(BUILD_DIR)/bridge-test$(EXE_EXT): testing/bridge-test/bridge-test.c $(CORE_OBJS) $(OS_OBJ)

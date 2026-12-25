@@ -1,0 +1,104 @@
+.topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 24px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+}
+
+.brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+}
+
+.nav {
+        display: flex;
+        gap: 8px;
+}
+
+.nav-link {
+        color: var(--muted);
+        text-decoration: none;
+        padding: 6px 12px;
+        border-radius: 6px;
+}
+
+.nav-link.active,
+.nav-link:hover {
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.08);
+}
+
+.container {
+        max-width: 680px;
+        margin: 36px auto;
+        padding: 0 20px;
+}
+
+.card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 24px;
+}
+
+.muted {
+        color: var(--muted);
+        line-height: 1.5;
+}
+
+.stats {
+        display: grid;
+        gap: 12px;
+        margin: 20px 0;
+}
+
+.stat {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 12px;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.22);
+}
+
+.label {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+}
+
+.asset-list {
+        color: var(--muted);
+        line-height: 1.8;
+}
+
+.actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+}
+
+.btn {
+        display: inline-block;
+        border: none;
+        border-radius: 8px;
+        padding: 10px 16px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        color: white;
+}
+
+.btn.primary {
+        background: var(--accent);
+}
+
+.btn.danger {
+        background: var(--danger);
+}

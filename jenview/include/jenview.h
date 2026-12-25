@@ -34,4 +34,19 @@ void jenview_set_size(int width, int height);
 
 
 
+#define JENVIEW_ASSET_DATA(name) (jenview_asset_##name##_data)
+#define JENVIEW_ASSET_SIZE(name) (jenview_asset_##name##_size)
+#define JENVIEW_ASSET_STR(name)  ((const char *)jenview_asset_##name##_data)
+#define JENVIEW_BIND_ASSET(name, route, mime) \
+        jenview_bindmem(jenview_asset_##name##_data, jenview_asset_##name##_size, (route), (mime))
+
+#if defined(__has_include)
+#if __has_include("../../build/generated/jenview_assets.h")
+#include "../../build/generated/jenview_assets.h"
+#endif
+#endif
+
+
+
+
 #endif

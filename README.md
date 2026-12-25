@@ -21,6 +21,7 @@ A minimal webview library for pure-C developers.
 - [Quick Start](#quick-start)
 - [Makefile Targets](#makefile-targets)
 - [Minimal Example](#minimal-example)
+- [Baking Assets Into the Binary](#baking-assets-into-the-binary)
 - [C API Reference](#c-api-reference)
 - [Frontend Integration (HTML, CSS, JS)](#frontend-integration-html-css-js)
 - [License](#license)
@@ -30,7 +31,7 @@ A minimal webview library for pure-C developers.
 ## Features
 
 - **Pure C11 API** — 13 functions in a single public header (`jenview.h`), zero third-party runtime dependencies beyond the system webview.
-- **In-Memory Asset Serving** — Bind local files (`jenview_bindfile`) or embedded byte buffers (`jenview_bindmem`) to `app://localhost` routes with automatic MIME detection.
+- **In-Memory Asset Serving & Compile-Time Baking** — Bind local files (`jenview_bindfile`) or bake `source/ui/` directly into your final executable using only `jenview.h` for single-binary apps with zero external files.
 - **Bidirectional JS/C Bridge** — Call C functions from JavaScript via `window.jenview_call(...)` and invoke JavaScript functions from C with safe string escaping.
 - **Zero-Ceremony Workflow** — Clone the repository, run `make init`, write C in `source/`, and build directly into a native binary.
 
@@ -98,7 +99,7 @@ sudo pacman -S base-devel pkgconf webkit2gtk-4.1
 You can override the output name, compiler, or compiler flags on the command line:
 
 ```sh
-make build-run APP_NAME=my-app CC=clang
+make build-run APP_NAME=my-app CC=clang UI_DIR=source/ui
 ```
 
 ---
@@ -185,6 +186,61 @@ int main(void)
 </body>
 </html>
 ```
+
+---
+
+## Baking Assets Into the Binary
+
+To ship a single standalone executable with no external UI files on disk, place your web files under `source/ui/` (configurable via `UI_DIR=...`).
+
+During `make build`, jenview's pure-C11 asset baker (`jenview/tools/baker.c`) automatically converts every file in `source/ui/` into C byte arrays in `build/generated/jenview_assets.h`, which `jenview.h` includes automatically via a file-relative path — no extra `#include` or compiler `-I` flags needed (so your LSP picks up all symbols out of the box):
+
+- `source/ui/index.html` → symbol `index_html`
+- `source/ui/css/base.css` → symbol `css_base_css`
+- `source/ui/js/app.js` → symbol `js_app_js`
+
+*(Slashes, dots, dashes, and spaces become `_`.)*
+
+### Example
+
+```c
+#include "../jenview/include/jenview.h"
+
+#include <stdio.h>
+
+int main(void)
+{
+        if (!jenview_init("Standalone App", 800, 600))
+        {
+                return 1;
+        }
+
+        JENVIEW_BIND_ASSET(index_html, "/", "text/html");
+        JENVIEW_BIND_ASSET(css_base_css, "/css/base.css", NULL);
+        JENVIEW_BIND_ASSET(js_app_js, "/js/app.js", NULL);
+
+        // Text assets are also NUL-terminated for direct const char * access:
+        const char *html = JENVIEW_ASSET_STR(index_html);
+        size_t html_len  = JENVIEW_ASSET_SIZE(index_html);
+        printf("Baked index.html (%zu bytes)\n", html_len);
+        (void)html;
+
+        jenview_run();
+        jenview_destroy();
+        return 0;
+}
+```
+
+### Generated Macros
+
+| Macro | Expands To |
+| :--- | :--- |
+| `JENVIEW_BIND_ASSET(name, route, mime)` | Calls `jenview_bindmem(...)` for the baked asset |
+| `JENVIEW_ASSET_DATA(name)` | `const unsigned char *` pointer to the raw bytes |
+| `JENVIEW_ASSET_SIZE(name)` | Exact `size_t` byte length (excluding trailing NUL) |
+| `JENVIEW_ASSET_STR(name)` | NUL-terminated `const char *` view of the baked asset |
+
+The resulting `build/app` binary can be copied anywhere (e.g. `~/Documents`) and run with zero external files.
 
 ---
 

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+        <meta charset="utf-8">
+        <title>About — jenview baked test</title>
+        <link rel="stylesheet" href="/css/base.css">
+        <link rel="stylesheet" href="/css/components.css">
+</head>
+<body data-page="about">
+        <header class="topbar">
+                <div class="brand">
+                        <img id="logo" src="/logo.svg" alt="jenview logo" width="28" height="28">
+                        <span>jenview standalone</span>
+                </div>
+                <nav class="nav">
+                        <a class="nav-link" href="/">Home</a>
+                        <a class="nav-link active" href="/about.html">About</a>
+                </nav>
+        </header>
+
+        <main class="container">
+                <section class="card">
+                        <h1>Second Baked Page</h1>
+                        <p class="muted">
+                                You navigated to <code>/about.html</code> served purely from RAM inside the executable.
+                        </p>
+
+                        <ul class="asset-list">
+                                <li><code>index.html</code> &amp; <code>about.html</code> (2 HTML files)</li>
+                                <li><code>css/base.css</code> &amp; <code>css/components.css</code> (2 CSS files)</li>
+                                <li><code>js/ui.js</code> &amp; <code>js/app.js</code> (2 ES module JS files)</li>
+                                <li><code>logo.svg</code> (embedded SVG icon)</li>
+                        </ul>
+
+                        <div class="actions">
+                                <a class="btn primary" href="/">Back to Home</a>
+                                <button id="quit-btn" type="button" class="btn danger">Quit</button>
+                        </div>
+                </section>
+        </main>
+
+        <script type="module" src="/js/app.js"></script>
+</body>
+</html>

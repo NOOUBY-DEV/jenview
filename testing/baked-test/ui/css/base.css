@@ -1,0 +1,29 @@
+:root {
+        --bg: #12151c;
+        --surface: #1b202b;
+        --border: #2c3445;
+        --text: #e6ebf5;
+        --muted: #98a3b8;
+        --accent: #4c8dff;
+        --danger: #e05a68;
+}
+
+* {
+        box-sizing: border-box;
+}
+
+body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, sans-serif;
+        background-color: var(--bg);
+        color: var(--text);
+}
+
+code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        background: rgba(255, 255, 255, 0.06);
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 0.9em;
+}
