@@ -118,6 +118,7 @@ TEST_BINS := \
 	$(BUILD_DIR)/controls-test$(EXE_EXT) \
 	$(BUILD_DIR)/dialog-test$(EXE_EXT) \
 	$(BUILD_DIR)/links-test$(EXE_EXT) \
+	$(BUILD_DIR)/error-test$(EXE_EXT) \
 	$(BUILD_DIR)/helloworld$(EXE_EXT)
 
 DEPS := $(CORE_OBJS:.o=.d) $(OS_OBJ:.o=.d) $(USER_OBJS:.o=.d)
@@ -140,6 +141,7 @@ DEPS := $(CORE_OBJS:.o=.d) $(OS_OBJ:.o=.d) $(USER_OBJS:.o=.d)
 	controls-test run-controls-test \
 	dialog-test run-dialog-test \
 	links-test run-links-test \
+	error-test run-error-test \
 	helloworld run-helloworld
 
 
@@ -181,6 +183,7 @@ test:
 	@echo "[test] controls-test" && ./$(BUILD_DIR)/controls-test$(EXE_EXT)
 	@echo "[test] dialog-test" && ./$(BUILD_DIR)/dialog-test$(EXE_EXT)
 	@echo "[test] links-test" && ./$(BUILD_DIR)/links-test$(EXE_EXT)
+	@echo "[test] error-test" && ./$(BUILD_DIR)/error-test$(EXE_EXT)
 	@echo "[test] helloworld" && ./$(BUILD_DIR)/helloworld$(EXE_EXT)
 
 
@@ -276,6 +279,10 @@ run-dialog-test: dialog-test
 links-test: $(BUILD_DIR)/links-test$(EXE_EXT)
 run-links-test: links-test
 	./$(BUILD_DIR)/links-test$(EXE_EXT) --interactive
+
+error-test: $(BUILD_DIR)/error-test$(EXE_EXT)
+run-error-test: error-test
+	./$(BUILD_DIR)/error-test$(EXE_EXT)
 
 helloworld: $(BUILD_DIR)/helloworld$(EXE_EXT)
 run-helloworld: helloworld
@@ -389,6 +396,11 @@ $(BUILD_DIR)/dialog-test$(EXE_EXT): testing/dialog-test/dialog-test.c $(CORE_OBJ
 
 
 $(BUILD_DIR)/links-test$(EXE_EXT): testing/links-test/links-test.c $(CORE_OBJS) $(OS_OBJ)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $< $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
+
+
+$(BUILD_DIR)/error-test$(EXE_EXT): testing/error-test/error-test.c $(CORE_OBJS) $(OS_OBJ)
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) $< $(CORE_OBJS) $(OS_OBJ) $(OS_LDFLAGS) -o $@
 

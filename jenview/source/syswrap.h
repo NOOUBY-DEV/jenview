@@ -32,6 +32,11 @@ bool jenview_sys_read_file(
 );
 
 
+void jenview_sys_set_error(const char *message);
+void jenview_sys_clear_error(void);
+const char *jenview_sys_get_error(void);
+
+
 
 
 #endif

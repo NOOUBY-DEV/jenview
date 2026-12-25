@@ -252,6 +252,7 @@ The resulting `build/app` binary can be copied anywhere (e.g. `~/Documents`) and
 | Function | Purpose |
 | :--- | :--- |
 | `jenview_init(title, width, height)` | Initialize global state and create the native window and webview |
+| `jenview_last_error()` | Get the thread-local error message from the last failed call (or `""`) |
 | `jenview_bindfile(file_path, route, mime_type)` | Load a local file into memory and bind it to an `app://localhost` route |
 | `jenview_bindmem(data, size, route, mime_type)` | Copy an in-memory buffer and bind it to an `app://localhost` route |
 | `jenview_bindcallback(name, fn, user_data)` | Register a one-way C callback callable from JavaScript |
@@ -298,6 +299,7 @@ bool jenview_dispatch(jenview_dispatch_fn fn, void *user_data);
 void jenview_on_ready(jenview_ready_fn fn, void *user_data);
 void jenview_on_close(jenview_close_fn fn, void *user_data);
 void jenview_destroy(void);
+const char *jenview_last_error(void);
 ```
 
 - **`jenview_init`** creates the native window and webview. `title` defaults to `"jenview"` if `NULL` or empty; `width` and `height` must be greater than `0`. Returns `false` on invalid arguments, double initialization, or OS initialization failure.
@@ -307,6 +309,7 @@ void jenview_destroy(void);
 - **`jenview_on_ready`** registers a callback invoked whenever a top-level page finishes loading — ideal for pushing initial state via `jenview_call` once the DOM and scripts are ready. Pass `NULL` to clear.
 - **`jenview_on_close`** registers a callback invoked when the user tries to close the window. Return `true` to allow closing or `false` to cancel (e.g. to prompt about unsaved work). Pass `NULL` to clear.
 - **`jenview_destroy`** tears down the window and frees all bound assets and callbacks. Any queued dispatch tasks that have not yet run are discarded without executing. Always call this after `jenview_run` returns.
+- **`jenview_last_error`** returns a thread-local, NUL-terminated description of the most recent failed `bool`-returning `jenview_*` call, or `""` (never `NULL`) if the last call succeeded.
 
 ### Assets
 

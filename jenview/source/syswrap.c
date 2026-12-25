@@ -161,3 +161,39 @@ bool jenview_sys_read_file(
 
         return true;
 }
+
+
+
+
+static _Thread_local char g_last_error[256] = { 0 };
+
+
+void jenview_sys_set_error(const char *message)
+{
+        if (!message || message[0] == '\0')
+        {
+                g_last_error[0] = '\0';
+                return;
+        }
+
+        size_t len = strlen(message);
+        if (len >= sizeof(g_last_error))
+        {
+                len = sizeof(g_last_error) - 1;
+        }
+
+        memcpy(g_last_error, message, len);
+        g_last_error[len] = '\0';
+}
+
+
+void jenview_sys_clear_error(void)
+{
+        g_last_error[0] = '\0';
+}
+
+
+const char *jenview_sys_get_error(void)
+{
+        return g_last_error;
+}

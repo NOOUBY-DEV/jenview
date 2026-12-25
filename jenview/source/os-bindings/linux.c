@@ -393,12 +393,14 @@ jenview_os_state *jenview_os_create(const jenview_os_config *config)
 
         if (!gtk_init_check(NULL, NULL))
         {
+                jenview_sys_set_error("failed to initialize GTK display");
                 return NULL;
         }
 
         jenview_os_state *os = jenview_sys_calloc(1, sizeof(jenview_os_state));
         if (!os)
         {
+                jenview_sys_set_error("out of memory");
                 return NULL;
         }
 
@@ -412,6 +414,7 @@ jenview_os_state *jenview_os_create(const jenview_os_config *config)
         os->context = webkit_web_context_new();
         if (!os->context)
         {
+                jenview_sys_set_error("failed to create WebKit web context");
                 jenview_sys_free(os);
                 return NULL;
         }
@@ -624,6 +627,7 @@ bool jenview_os_dispatch(jenview_os_state *os, jenview_os_dispatch_fn fn, void *
         jenview_dispatch_task *task = jenview_sys_malloc(sizeof(jenview_dispatch_task));
         if (!task)
         {
+                jenview_sys_set_error("out of memory");
                 return false;
         }
 
@@ -632,6 +636,7 @@ bool jenview_os_dispatch(jenview_os_state *os, jenview_os_dispatch_fn fn, void *
         {
                 g_mutex_unlock(&gate->lock);
                 jenview_sys_free(task);
+                jenview_sys_set_error("cannot dispatch after window close");
                 return false;
         }
 
@@ -830,7 +835,12 @@ bool jenview_os_set_icon_mem(jenview_os_state *os, const void *data, size_t size
         {
                 if (error)
                 {
+                        jenview_sys_set_error(error->message ? error->message : "failed to decode icon image");
                         g_error_free(error);
+                }
+                else
+                {
+                        jenview_sys_set_error("failed to decode icon image");
                 }
                 return false;
         }
@@ -936,9 +946,13 @@ bool jenview_os_open_url(jenview_os_state *os, const char *url)
         const char *browser = g_getenv("BROWSER");
         if (browser && browser[0] != '\0')
         {
-                return spawn_url_launcher(browser, url);
+                if (spawn_url_launcher(browser, url))
+                {
+                        return true;
+                }
         }
 
+        jenview_sys_set_error("failed to open URL with system browser");
         return false;
 }
 
@@ -1149,8 +1163,20 @@ static bool run_file_dialog(
                                 jenview_sys_memcpy(out_path, filename, len + 1);
                                 ok = true;
                         }
+                        else
+                        {
+                                jenview_sys_set_error("selected path exceeds output buffer size");
+                        }
                         g_free(filename);
                 }
+                else
+                {
+                        jenview_sys_set_error("failed to retrieve selected path");
+                }
+        }
+        else
+        {
+                jenview_sys_set_error("dialog cancelled");
         }
 
         g_object_unref(native);

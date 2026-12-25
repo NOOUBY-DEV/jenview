@@ -79,6 +79,7 @@ bool jenview_lifecycle_init(jenview_app *app, const char *title, int width, int 
 
         if (!app || app->is_initialized)
         {
+                jenview_sys_set_error("jenview is already initialized");
                 return false;
         }
 
@@ -193,8 +194,15 @@ void jenview_lifecycle_stop(jenview_app *app)
 
 bool jenview_lifecycle_dispatch(jenview_app *app, jenview_dispatch_fn fn, void *user_data)
 {
-        if (!app || !app->is_initialized || !fn)
+        if (!app || !app->is_initialized)
         {
+                jenview_sys_set_error("jenview is not initialized");
+                return false;
+        }
+
+        if (!fn)
+        {
+                jenview_sys_set_error("dispatch function cannot be NULL");
                 return false;
         }
 
@@ -330,8 +338,15 @@ bool jenview_lifecycle_set_icon_file(jenview_app *app, const char *file_path)
 {
         static const size_t MAX_ICON_SIZE = 16 * 1024 * 1024;
 
-        if (!app || !app->is_initialized || !file_path || file_path[0] == '\0')
+        if (!app || !app->is_initialized)
         {
+                jenview_sys_set_error("jenview is not initialized");
+                return false;
+        }
+
+        if (!file_path || file_path[0] == '\0')
+        {
+                jenview_sys_set_error("invalid icon file path");
                 return false;
         }
 
@@ -340,6 +355,7 @@ bool jenview_lifecycle_set_icon_file(jenview_app *app, const char *file_path)
 
         if (!jenview_sys_read_file(file_path, MAX_ICON_SIZE, &data, &size))
         {
+                jenview_sys_set_error("failed to read icon file");
                 return false;
         }
 
@@ -354,8 +370,21 @@ bool jenview_lifecycle_set_icon_mem(jenview_app *app, const void *data, size_t s
 {
         static const size_t MAX_ICON_SIZE = 16 * 1024 * 1024;
 
-        if (!app || !app->is_initialized || !data || size == 0 || size > MAX_ICON_SIZE)
+        if (!app || !app->is_initialized)
         {
+                jenview_sys_set_error("jenview is not initialized");
+                return false;
+        }
+
+        if (!data || size == 0)
+        {
+                jenview_sys_set_error("invalid icon buffer");
+                return false;
+        }
+
+        if (size > MAX_ICON_SIZE)
+        {
+                jenview_sys_set_error("icon exceeds 16 MiB limit");
                 return false;
         }
 
@@ -387,8 +416,15 @@ void jenview_lifecycle_set_external_links(jenview_app *app, bool enabled)
 
 bool jenview_lifecycle_open_url(jenview_app *app, const char *url)
 {
-        if (!app || !app->is_initialized || !is_safe_external_url(url))
+        if (!app || !app->is_initialized)
         {
+                jenview_sys_set_error("jenview is not initialized");
+                return false;
+        }
+
+        if (!is_safe_external_url(url))
+        {
+                jenview_sys_set_error("URL must use http://, https://, or mailto: with no control characters");
                 return false;
         }
 
@@ -404,8 +440,15 @@ bool jenview_lifecycle_dialog_open_file(
         size_t out_size
 )
 {
-        if (!app || !app->is_initialized || !out_path || out_size == 0)
+        if (!app || !app->is_initialized)
         {
+                jenview_sys_set_error("jenview is not initialized");
+                return false;
+        }
+
+        if (!out_path || out_size == 0)
+        {
+                jenview_sys_set_error("invalid output path buffer");
                 return false;
         }
 
@@ -422,8 +465,15 @@ bool jenview_lifecycle_dialog_save_file(
         size_t out_size
 )
 {
-        if (!app || !app->is_initialized || !out_path || out_size == 0)
+        if (!app || !app->is_initialized)
         {
+                jenview_sys_set_error("jenview is not initialized");
+                return false;
+        }
+
+        if (!out_path || out_size == 0)
+        {
+                jenview_sys_set_error("invalid output path buffer");
                 return false;
         }
 
@@ -445,8 +495,15 @@ bool jenview_lifecycle_dialog_pick_folder(
         size_t out_size
 )
 {
-        if (!app || !app->is_initialized || !out_path || out_size == 0)
+        if (!app || !app->is_initialized)
         {
+                jenview_sys_set_error("jenview is not initialized");
+                return false;
+        }
+
+        if (!out_path || out_size == 0)
+        {
+                jenview_sys_set_error("invalid output path buffer");
                 return false;
         }
 

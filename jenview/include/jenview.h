@@ -18,6 +18,7 @@ typedef bool (*jenview_close_fn)(void *user_data);
 
 bool jenview_init(const char *title, int width, int height);
 void jenview_destroy(void);
+const char *jenview_last_error(void);
 
 bool jenview_bindfile(const char *file_path, const char *route, const char *mime_type);
 bool jenview_bindmem(const void *data, size_t size, const char *route, const char *mime_type);

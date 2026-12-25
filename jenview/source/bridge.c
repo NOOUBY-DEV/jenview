@@ -156,13 +156,21 @@ bool jenview_bridge_bind_callback(
         void *user_data
 )
 {
-        if (!app || !app->is_initialized || !name || name[0] == '\0' || !fn)
+        if (!app || !app->is_initialized)
         {
+                jenview_sys_set_error("jenview is not initialized");
+                return false;
+        }
+
+        if (!name || name[0] == '\0' || !fn)
+        {
+                jenview_sys_set_error("invalid callback name or function");
                 return false;
         }
 
         if (jenview_sys_strchr(name, '\n') != NULL || jenview_sys_strchr(name, '\r') != NULL)
         {
+                jenview_sys_set_error("callback name cannot contain newline characters");
                 return false;
         }
 
@@ -178,12 +186,14 @@ bool jenview_bridge_bind_callback(
 
         if (!ensure_capacity(app))
         {
+                jenview_sys_set_error("out of memory");
                 return false;
         }
 
         char *name_copy = jenview_sys_strdup(name);
         if (!name_copy)
         {
+                jenview_sys_set_error("out of memory");
                 return false;
         }
 
@@ -203,13 +213,21 @@ bool jenview_bridge_bind_invoke(
         void *user_data
 )
 {
-        if (!app || !app->is_initialized || !name || name[0] == '\0' || !fn)
+        if (!app || !app->is_initialized)
         {
+                jenview_sys_set_error("jenview is not initialized");
+                return false;
+        }
+
+        if (!name || name[0] == '\0' || !fn)
+        {
+                jenview_sys_set_error("invalid invoke handler name or function");
                 return false;
         }
 
         if (jenview_sys_strchr(name, '\n') != NULL || jenview_sys_strchr(name, '\r') != NULL)
         {
+                jenview_sys_set_error("invoke handler name cannot contain newline characters");
                 return false;
         }
 
@@ -225,12 +243,14 @@ bool jenview_bridge_bind_invoke(
 
         if (!ensure_invoke_capacity(app))
         {
+                jenview_sys_set_error("out of memory");
                 return false;
         }
 
         char *name_copy = jenview_sys_strdup(name);
         if (!name_copy)
         {
+                jenview_sys_set_error("out of memory");
                 return false;
         }
 

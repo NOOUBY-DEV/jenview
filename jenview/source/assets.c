@@ -291,6 +291,7 @@ static bool store_asset(
         char *norm_route = normalize_route(route);
         if (!norm_route)
         {
+                jenview_sys_set_error("out of memory");
                 jenview_sys_free(data);
                 return false;
         }
@@ -302,6 +303,7 @@ static bool store_asset(
         char *mime_copy = jenview_sys_strdup(final_mime);
         if (!mime_copy)
         {
+                jenview_sys_set_error("out of memory");
                 jenview_sys_free(norm_route);
                 jenview_sys_free(data);
                 return false;
@@ -324,6 +326,7 @@ static bool store_asset(
 
         if (!ensure_capacity(app))
         {
+                jenview_sys_set_error("out of memory");
                 jenview_sys_free(mime_copy);
                 jenview_sys_free(norm_route);
                 jenview_sys_free(data);
@@ -351,8 +354,15 @@ bool jenview_assets_bind_file(
 {
         static const size_t MAX_ASSET_SIZE = 64 * 1024 * 1024;
 
-        if (!app || !app->is_initialized || !file_path || !route)
+        if (!app || !app->is_initialized)
         {
+                jenview_sys_set_error("jenview is not initialized");
+                return false;
+        }
+
+        if (!file_path || !route)
+        {
+                jenview_sys_set_error("invalid file path or route");
                 return false;
         }
 
@@ -361,6 +371,7 @@ bool jenview_assets_bind_file(
 
         if (!jenview_sys_read_file(file_path, MAX_ASSET_SIZE, &data, &size))
         {
+                jenview_sys_set_error("failed to read asset file (missing, unreadable, or exceeds 64 MiB)");
                 return false;
         }
 
@@ -378,19 +389,28 @@ bool jenview_assets_bind_mem(
 {
         static const size_t MAX_ASSET_SIZE = 64 * 1024 * 1024;
 
-        if (!app || !app->is_initialized || !route || route[0] == '\0')
+        if (!app || !app->is_initialized)
         {
+                jenview_sys_set_error("jenview is not initialized");
                 return false;
         }
 
-        if ((size > 0 && !data) || size > MAX_ASSET_SIZE)
+        if (!route || route[0] == '\0' || (size > 0 && !data))
         {
+                jenview_sys_set_error("invalid memory asset arguments");
+                return false;
+        }
+
+        if (size > MAX_ASSET_SIZE)
+        {
+                jenview_sys_set_error("asset exceeds 64 MiB limit");
                 return false;
         }
 
         unsigned char *copy = jenview_sys_malloc(size > 0 ? size : 1);
         if (!copy)
         {
+                jenview_sys_set_error("out of memory");
                 return false;
         }
 

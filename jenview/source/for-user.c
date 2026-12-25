@@ -11,8 +11,11 @@ static jenview_app g_app = { 0 };
 
 bool jenview_init(const char *title, int width, int height)
 {
+        jenview_sys_clear_error();
+
         if (width <= 0 || height <= 0)
         {
+                jenview_sys_set_error("invalid window dimensions");
                 return false;
         }
 
@@ -26,10 +29,19 @@ void jenview_destroy(void)
 }
 
 
+const char *jenview_last_error(void)
+{
+        return jenview_sys_get_error();
+}
+
+
 bool jenview_bindfile(const char *file_path, const char *route, const char *mime_type)
 {
+        jenview_sys_clear_error();
+
         if (!file_path || file_path[0] == '\0' || !route || route[0] == '\0')
         {
+                jenview_sys_set_error("invalid file path or route");
                 return false;
         }
 
@@ -39,8 +51,11 @@ bool jenview_bindfile(const char *file_path, const char *route, const char *mime
 
 bool jenview_bindmem(const void *data, size_t size, const char *route, const char *mime_type)
 {
+        jenview_sys_clear_error();
+
         if ((size > 0 && !data) || !route || route[0] == '\0')
         {
+                jenview_sys_set_error("invalid memory asset arguments");
                 return false;
         }
 
@@ -50,8 +65,11 @@ bool jenview_bindmem(const void *data, size_t size, const char *route, const cha
 
 bool jenview_bindcallback(const char *name, jenview_callback_fn fn, void *user_data)
 {
+        jenview_sys_clear_error();
+
         if (!name || name[0] == '\0' || !fn)
         {
+                jenview_sys_set_error("invalid callback name or function");
                 return false;
         }
 
@@ -61,8 +79,11 @@ bool jenview_bindcallback(const char *name, jenview_callback_fn fn, void *user_d
 
 bool jenview_bindinvoke(const char *name, jenview_invoke_fn fn, void *user_data)
 {
+        jenview_sys_clear_error();
+
         if (!name || name[0] == '\0' || !fn)
         {
+                jenview_sys_set_error("invalid invoke handler name or function");
                 return false;
         }
 
@@ -128,8 +149,11 @@ void jenview_stop(void)
 
 bool jenview_dispatch(jenview_dispatch_fn fn, void *user_data)
 {
+        jenview_sys_clear_error();
+
         if (!fn)
         {
+                jenview_sys_set_error("dispatch function cannot be NULL");
                 return false;
         }
 
@@ -220,8 +244,11 @@ void jenview_minimize(void)
 
 bool jenview_set_icon_file(const char *file_path)
 {
+        jenview_sys_clear_error();
+
         if (!file_path || file_path[0] == '\0')
         {
+                jenview_sys_set_error("invalid icon file path");
                 return false;
         }
 
@@ -231,8 +258,11 @@ bool jenview_set_icon_file(const char *file_path)
 
 bool jenview_set_icon_mem(const void *data, size_t size)
 {
+        jenview_sys_clear_error();
+
         if (!data || size == 0)
         {
+                jenview_sys_set_error("invalid icon buffer");
                 return false;
         }
 
@@ -254,8 +284,11 @@ void jenview_set_external_links(bool enabled)
 
 bool jenview_open_url(const char *url)
 {
+        jenview_sys_clear_error();
+
         if (!url || url[0] == '\0')
         {
+                jenview_sys_set_error("invalid URL");
                 return false;
         }
 
@@ -270,8 +303,11 @@ bool jenview_dialog_open_file(
         size_t out_size
 )
 {
+        jenview_sys_clear_error();
+
         if (!out_path || out_size == 0)
         {
+                jenview_sys_set_error("invalid output path buffer");
                 return false;
         }
 
@@ -288,8 +324,11 @@ bool jenview_dialog_save_file(
         size_t out_size
 )
 {
+        jenview_sys_clear_error();
+
         if (!out_path || out_size == 0)
         {
+                jenview_sys_set_error("invalid output path buffer");
                 return false;
         }
 
@@ -311,8 +350,11 @@ bool jenview_dialog_pick_folder(
         size_t out_size
 )
 {
+        jenview_sys_clear_error();
+
         if (!out_path || out_size == 0)
         {
+                jenview_sys_set_error("invalid output path buffer");
                 return false;
         }
 
