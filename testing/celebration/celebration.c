@@ -70,10 +70,8 @@ static void push_toggle_state(const celebration_state *state)
 }
 
 
-static void on_ready(void *user_data)
+static void push_boot_info(celebration_state *state)
 {
-        celebration_state *state = (celebration_state *)user_data;
-
         char cwd[512] = "(unknown)";
         if (!getcwd(cwd, sizeof(cwd)))
         {
@@ -115,6 +113,19 @@ static void on_ready(void *user_data)
 
         jenview_call("on_boot_info", payload);
         push_toggle_state(state);
+}
+
+
+static void on_ready(void *user_data)
+{
+        push_boot_info((celebration_state *)user_data);
+}
+
+
+static void on_request_boot(const char *arg, void *user_data)
+{
+        (void)arg;
+        push_boot_info((celebration_state *)user_data);
 }
 
 
@@ -497,6 +508,7 @@ int main(void)
         ok = ok && JENVIEW_BIND_ASSET(js_demos_js, "/js/demos.js", NULL);
         ok = ok && JENVIEW_BIND_ASSET(logo_svg, "/logo.svg", NULL);
 
+        ok = ok && jenview_bindcallback("request_boot", on_request_boot, &state);
         ok = ok && jenview_bindcallback("increment", on_increment, &state);
         ok = ok && jenview_bindcallback("trigger_eval", on_trigger_eval, &state);
         ok = ok && jenview_bindcallback("start_worker", on_start_worker, &state);

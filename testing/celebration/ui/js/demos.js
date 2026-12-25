@@ -168,3 +168,5 @@ by_id("unsafe-url-btn").addEventListener("click", async () => {
                 by_id("url-output").textContent = "Blocked! jenview_last_error(): " + err.message;
         }
 });
+
+window.jenview_call("request_boot");
