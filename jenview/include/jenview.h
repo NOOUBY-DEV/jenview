@@ -48,6 +48,8 @@ void jenview_minimize(void);
 bool jenview_set_icon_file(const char *file_path);
 bool jenview_set_icon_mem(const void *data, size_t size);
 void jenview_set_devtools(bool enabled);
+void jenview_set_external_links(bool enabled);
+bool jenview_open_url(const char *url);
 
 bool jenview_dialog_open_file(
         const char *title,

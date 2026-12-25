@@ -61,6 +61,8 @@ void jenview_os_set_maximized(jenview_os_state *os, bool maximized);
 void jenview_os_minimize(jenview_os_state *os);
 bool jenview_os_set_icon_mem(jenview_os_state *os, const void *data, size_t size);
 void jenview_os_set_devtools(jenview_os_state *os, bool enabled);
+void jenview_os_set_external_links(jenview_os_state *os, bool enabled);
+bool jenview_os_open_url(jenview_os_state *os, const char *url);
 
 bool jenview_os_dialog_open_file(
         jenview_os_state *os,

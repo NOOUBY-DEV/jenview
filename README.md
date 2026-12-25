@@ -270,6 +270,8 @@ The resulting `build/app` binary can be copied anywhere (e.g. `~/Documents`) and
 | `jenview_set_icon_file(file_path)` | Set the window icon from an image file on disk |
 | `jenview_set_icon_mem(data, size)` | Set the window icon from an in-memory image buffer |
 | `jenview_set_devtools(enabled)` | Enable or disable the Web Inspector / DevTools |
+| `jenview_set_external_links(enabled)` | Open clicked `http://`/`https://`/`mailto:` links in the default system browser |
+| `jenview_open_url(url)` | Open an `http://`, `https://`, or `mailto:` URL in the default system browser |
 | `jenview_dialog_open_file(title, filter, out_path, out_size)` | Show a native open-file dialog |
 | `jenview_dialog_save_file(title, default_name, filter, out_path, out_size)` | Show a native save-file dialog |
 | `jenview_dialog_pick_folder(title, out_path, out_size)` | Show a native folder-picker dialog |
@@ -355,6 +357,8 @@ void jenview_minimize(void);
 bool jenview_set_icon_file(const char *file_path);
 bool jenview_set_icon_mem(const void *data, size_t size);
 void jenview_set_devtools(bool enabled);
+void jenview_set_external_links(bool enabled);
+bool jenview_open_url(const char *url);
 ```
 
 - **`jenview_navigate`** loads a URL (such as `app://localhost/page.html`, `https://...`, or `data:text/html,...`).
@@ -365,6 +369,8 @@ void jenview_set_devtools(bool enabled);
 - **`jenview_set_fullscreen`** / **`jenview_set_maximized`** / **`jenview_minimize`** toggle fullscreen, toggle maximized state, or minimize the window.
 - **`jenview_set_icon_file`** / **`jenview_set_icon_mem`** set the window icon from PNG, SVG, ICO, JPEG, or WebP data (up to 16 MiB). For baked assets, use `JENVIEW_SET_ICON_ASSET(name)`.
 - **`jenview_set_devtools`** enables or disables the built-in Web Inspector / DevTools (disabled by default). When enabled, right-clicking the page exposes "Inspect Element"; setting `false` also closes an open inspector.
+- **`jenview_set_external_links`** intercepts clicked `http://`, `https://`, and `mailto:` links (including `target="_blank"` and `window.open`) and opens them in the user's default system browser instead of navigating the app window away. Internal `app://localhost` links and explicit `jenview_navigate` calls still load inside the webview.
+- **`jenview_open_url`** opens an `http://`, `https://`, or `mailto:` URL in the user's default browser (rejects unsafe schemes such as `file://` or `javascript:`). On Linux, uses `gtk_show_uri_on_window` (XDG Desktop Portal / `mimeapps.list`), falling back to `xdg-open` and then `$BROWSER` without invoking a shell.
 
 These functions can be called either before `jenview_run` or at runtime from inside a C callback.
 

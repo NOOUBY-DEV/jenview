@@ -79,6 +79,7 @@ struct jenview_os_state
         int min_height;
         int max_width;
         int max_height;
+        bool external_links;
         bool is_running;
 };
 
@@ -194,6 +195,85 @@ static gboolean on_window_delete(GtkWidget *widget, GdkEvent *event, gpointer us
         {
                 bool allow_close = os->close_cb(os->user_data);
                 return allow_close ? FALSE : TRUE;
+        }
+
+        return FALSE;
+}
+
+
+static bool uri_has_external_scheme(const char *uri)
+{
+        if (!uri)
+        {
+                return false;
+        }
+
+        static const char *SCHEMES[] = { "http://", "https://", "mailto:" };
+
+        for (size_t i = 0; i < sizeof(SCHEMES) / sizeof(SCHEMES[0]); i++)
+        {
+                const char *s = uri;
+                const char *p = SCHEMES[i];
+
+                while (*p != '\0' && *s != '\0' &&
+                        jenview_sys_tolower(*s) == jenview_sys_tolower(*p))
+                {
+                        s++;
+                        p++;
+                }
+
+                if (*p == '\0')
+                {
+                        return true;
+                }
+        }
+
+        return false;
+}
+
+
+static gboolean on_decide_policy(
+        WebKitWebView *webview,
+        WebKitPolicyDecision *decision,
+        WebKitPolicyDecisionType type,
+        gpointer user_data
+)
+{
+        (void)webview;
+        jenview_os_state *os = (jenview_os_state *)user_data;
+
+        if (!os || !os->external_links)
+        {
+                return FALSE;
+        }
+
+        if (type != WEBKIT_POLICY_DECISION_TYPE_NAVIGATION_ACTION &&
+                type != WEBKIT_POLICY_DECISION_TYPE_NEW_WINDOW_ACTION)
+        {
+                return FALSE;
+        }
+
+        WebKitNavigationPolicyDecision *nav_decision = WEBKIT_NAVIGATION_POLICY_DECISION(decision);
+        WebKitNavigationAction *action = webkit_navigation_policy_decision_get_navigation_action(nav_decision);
+        if (!action)
+        {
+                return FALSE;
+        }
+
+        if (type == WEBKIT_POLICY_DECISION_TYPE_NAVIGATION_ACTION &&
+                webkit_navigation_action_get_navigation_type(action) != WEBKIT_NAVIGATION_TYPE_LINK_CLICKED)
+        {
+                return FALSE;
+        }
+
+        WebKitURIRequest *request = webkit_navigation_action_get_request(action);
+        const char *uri = request ? webkit_uri_request_get_uri(request) : NULL;
+
+        if (uri && uri_has_external_scheme(uri))
+        {
+                webkit_policy_decision_ignore(decision);
+                jenview_os_open_url(os, uri);
+                return TRUE;
         }
 
         return FALSE;
@@ -426,6 +506,13 @@ jenview_os_state *jenview_os_create(const jenview_os_config *config)
                 os->webview,
                 "load-changed",
                 G_CALLBACK(on_load_changed),
+                os
+        );
+
+        g_signal_connect(
+                os->webview,
+                "decide-policy",
+                G_CALLBACK(on_decide_policy),
                 os
         );
 
@@ -777,6 +864,82 @@ void jenview_os_set_devtools(jenview_os_state *os, bool enabled)
         }
 
         webkit_settings_set_enable_developer_extras(settings, enabled ? TRUE : FALSE);
+}
+
+
+void jenview_os_set_external_links(jenview_os_state *os, bool enabled)
+{
+        if (!os)
+        {
+                return;
+        }
+
+        os->external_links = enabled;
+}
+
+
+static bool spawn_url_launcher(const char *tool, const char *url)
+{
+        if (!tool || tool[0] == '\0' || !url)
+        {
+                return false;
+        }
+
+        char *argv[] = { (char *)tool, (char *)url, NULL };
+        GError *error = NULL;
+
+        gboolean launched = g_spawn_async(
+                NULL,
+                argv,
+                NULL,
+                G_SPAWN_SEARCH_PATH | G_SPAWN_STDOUT_TO_DEV_NULL | G_SPAWN_STDERR_TO_DEV_NULL,
+                NULL,
+                NULL,
+                NULL,
+                &error
+        );
+
+        if (error)
+        {
+                g_error_free(error);
+        }
+
+        return launched ? true : false;
+}
+
+
+bool jenview_os_open_url(jenview_os_state *os, const char *url)
+{
+        if (!os || !url || !uri_has_external_scheme(url))
+        {
+                return false;
+        }
+
+        GtkWindow *parent = os->window ? GTK_WINDOW(os->window) : NULL;
+        GError *error = NULL;
+
+        if (gtk_show_uri_on_window(parent, url, GDK_CURRENT_TIME, &error))
+        {
+                return true;
+        }
+
+        if (error)
+        {
+                g_error_free(error);
+        }
+
+        if (spawn_url_launcher("xdg-open", url))
+        {
+                return true;
+        }
+
+        const char *browser = g_getenv("BROWSER");
+        if (browser && browser[0] != '\0')
+        {
+                return spawn_url_launcher(browser, url);
+        }
+
+        return false;
 }
 
 

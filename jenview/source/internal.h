@@ -79,6 +79,8 @@ void jenview_lifecycle_minimize(jenview_app *app);
 bool jenview_lifecycle_set_icon_file(jenview_app *app, const char *file_path);
 bool jenview_lifecycle_set_icon_mem(jenview_app *app, const void *data, size_t size);
 void jenview_lifecycle_set_devtools(jenview_app *app, bool enabled);
+void jenview_lifecycle_set_external_links(jenview_app *app, bool enabled);
+bool jenview_lifecycle_open_url(jenview_app *app, const char *url);
 
 bool jenview_lifecycle_dialog_open_file(
         jenview_app *app,

@@ -3,6 +3,45 @@
 
 
 
+static bool has_prefix_ignore_case(const char *str, const char *prefix)
+{
+        while (*prefix != '\0')
+        {
+                if (*str == '\0' || jenview_sys_tolower(*str) != jenview_sys_tolower(*prefix))
+                {
+                        return false;
+                }
+
+                str++;
+                prefix++;
+        }
+
+        return true;
+}
+
+
+static bool is_safe_external_url(const char *url)
+{
+        if (!url || url[0] == '\0')
+        {
+                return false;
+        }
+
+        for (const char *p = url; *p != '\0'; p++)
+        {
+                unsigned char ch = (unsigned char)*p;
+                if (ch < 0x20 || ch == 0x7f)
+                {
+                        return false;
+                }
+        }
+
+        return has_prefix_ignore_case(url, "http://") ||
+                has_prefix_ignore_case(url, "https://") ||
+                has_prefix_ignore_case(url, "mailto:");
+}
+
+
 static void on_os_ready(void *user_data)
 {
         jenview_app *app = (jenview_app *)user_data;
@@ -332,6 +371,28 @@ void jenview_lifecycle_set_devtools(jenview_app *app, bool enabled)
         }
 
         jenview_os_set_devtools(app->os, enabled);
+}
+
+
+void jenview_lifecycle_set_external_links(jenview_app *app, bool enabled)
+{
+        if (!app || !app->is_initialized)
+        {
+                return;
+        }
+
+        jenview_os_set_external_links(app->os, enabled);
+}
+
+
+bool jenview_lifecycle_open_url(jenview_app *app, const char *url)
+{
+        if (!app || !app->is_initialized || !is_safe_external_url(url))
+        {
+                return false;
+        }
+
+        return jenview_os_open_url(app->os, url);
 }
 
 

@@ -246,6 +246,23 @@ void jenview_set_devtools(bool enabled)
 }
 
 
+void jenview_set_external_links(bool enabled)
+{
+        jenview_lifecycle_set_external_links(&g_app, enabled);
+}
+
+
+bool jenview_open_url(const char *url)
+{
+        if (!url || url[0] == '\0')
+        {
+                return false;
+        }
+
+        return jenview_lifecycle_open_url(&g_app, url);
+}
+
+
 bool jenview_dialog_open_file(
         const char *title,
         const char *filter,
